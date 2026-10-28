@@ -3,7 +3,7 @@
   "scope": "Tests/BleatCoreTests and Tests/BleatTranscriptionTests. Retains 621 pre-existing source-reviewed audit records and adds 24 canonical-migration records; execution and unresolved follow-ups are separate.",
   "source_index": "TestSupport/TestAudit/source-index.json",
   "review_revision": "d33a30a767d047b6a12e6f737b07e513e57aaf1c",
-  "declaration_count": 645,
+  "declaration_count": 676,
   "reviewed_count": 645,
   "candidate_review": {
     "date": "2026-10-27",
@@ -98,7 +98,7 @@
     },
     {
       "path": "Tests/BleatCoreTests/PrivateCloudPersistenceTests.swift",
-      "assessment": "Reviewed in-memory/unique-suite fixture and synthetic record builder, cancellation checkpoint actor, and every test caller; the migration test\u2019s unbounded entry notification is linked.",
+      "assessment": "Reviewed in-memory/unique-suite fixture and synthetic record builder, cancellation checkpoint actor, and every test caller; the migration test’s unbounded entry notification is linked.",
       "defaults_lifecycle_review": "Issue #372 defaults lifecycle slice (2026-10-19): reviewed every fixture caller plus restored/restarted and read-only store construction. Caller-registered defer removes all exact owned data/configuration suite names on normal and throwing exits, including partial allocation. Root directory deletion remains a separate open finding. Historical checkpoint/synchronization assessments and evidence are unchanged by this cleanup."
     },
     {
@@ -5158,7 +5158,7 @@
       },
       "source_reviewed": true,
       "review_status": "source_reviewed",
-      "purpose": "Ensure a joiner\u2019s different rejected token does not replace originator token in completed rejected refresh.",
+      "purpose": "Ensure a joiner’s different rejected token does not replace originator token in completed rejected refresh.",
       "dependencies_setup_actions_postconditions": {
         "setup": "Fresh AuthCoordinator, RequestCredentialStore, and scripted or purpose-built actor HTTP fake; fixed HTTPS server and synthetic account/token values.",
         "action_postconditions": "Gate originator refresh; launch explicit recovery with other token; release; assert both typed refreshRejected, completed refresh retains old-access, later old-token recovery reuses rejection and refresh count remains one."
@@ -8024,7 +8024,7 @@
       },
       "source_reviewed": true,
       "review_status": "source_reviewed",
-      "purpose": "Remove one account\u2019s transcript/task state while retaining another account\u2019s transcript.",
+      "purpose": "Remove one account’s transcript/task state while retaining another account’s transcript.",
       "dependencies_setup_actions_postconditions": null,
       "synchronization_timeout_tolerance": null,
       "compiler_skip_conditions": null,
@@ -8198,7 +8198,7 @@
       },
       "source_reviewed": true,
       "review_status": "source_reviewed",
-      "purpose": "Remove jobs at book and account boundaries without deleting another account\u2019s same item.",
+      "purpose": "Remove jobs at book and account boundaries without deleting another account’s same item.",
       "dependencies_setup_actions_postconditions": {
         "setup": "Fresh local test values and actor fake dependencies; no personal local state.",
         "action_postconditions": "Store same item for two accounts; assert present; remove first book and assert absent/preserved counterpart; remove second account and assert no data."
@@ -9542,7 +9542,7 @@
       },
       "source_reviewed": true,
       "review_status": "source_reviewed",
-      "purpose": "Quarantine one entry with missing/empty inode without dropping a valid completed sibling or either entry\u2019s media bytes.",
+      "purpose": "Quarantine one entry with missing/empty inode without dropping a valid completed sibling or either entry’s media bytes.",
       "dependencies_setup_actions_postconditions": {
         "setup": "A fresh Fixture owns a UUID temporary root, DownloadStorage/Layout, known account/item, one four-byte track, and matching detail; test-specific tracks/files are local to the body.",
         "action_postconditions": "Four parameter combinations vary invalid-entry ordering and missing-vs-empty inode; create two-track record, complete healthy bytes, corrupt the other entry and add its bytes, then assert healthy complete/invalid typed failure/not-full-complete, both byte payloads survive, and reconstruction is stable."
@@ -9910,7 +9910,7 @@
       },
       "source_reviewed": true,
       "review_status": "source_reviewed",
-      "purpose": "Delete one track\u2019s partial/final media while preserving the other track\u2019s completed file and manifest state.",
+      "purpose": "Delete one track’s partial/final media while preserving the other track’s completed file and manifest state.",
       "dependencies_setup_actions_postconditions": {
         "setup": "A fresh Fixture owns a UUID temporary root, DownloadStorage/Layout, known account/item, one four-byte track, and matching detail; test-specific tracks/files are local to the body.",
         "action_postconditions": "Create two-track record; finalize and mark both complete; assert starting files, remove files for track zero, assert its outputs gone and track one final remains; assert track one remains complete."
@@ -11656,7 +11656,7 @@
       },
       "source_reviewed": true,
       "review_status": "source_reviewed",
-      "purpose": "Invalidate one account\u2019s library cache across pages/search/home while preserving other account, then remove first account\u2019s cache state.",
+      "purpose": "Invalidate one account’s library cache across pages/search/home while preserving other account, then remove first account’s cache state.",
       "dependencies_setup_actions_postconditions": {
         "setup": "Fresh LibraryCacheFixture current-schema in-memory SwiftData container per test; fixed account/library/user/request IDs.",
         "action_postconditions": "Seed same library and all cache types for two accounts; invalidate A and assert A misses/B hits; reseed A search/home, remove A; assert A library/search/home absent while B library remains."
@@ -12755,7 +12755,7 @@
       "timeout_tolerance": "N/A: no timing tolerance asserted.",
       "classification": "Deterministic live-event client test without real socket.",
       "compiler_skip": "No conditional compilation or skip/opt-in guard applies; host Swift Testing discovery.",
-      "reason": "Replacement\u2019s exact typed event and retired drain are checked.",
+      "reason": "Replacement’s exact typed event and retired drain are checked.",
       "shared_helper_review": "Inspected scripted test helpers: actor-backed fakes expose awaited state; fixture data is fixed or loaded from the package bundle; no personal local state is used."
     },
     {
@@ -15301,7 +15301,7 @@
       },
       "source_reviewed": true,
       "review_status": "source_reviewed",
-      "purpose": "Migrate all released 0.1.1\u20130.1.3 fixture stores through current schema.",
+      "purpose": "Migrate all released 0.1.1–0.1.3 fixture stores through current schema.",
       "dependencies_setup_actions_postconditions": null,
       "synchronization_timeout_tolerance": null,
       "compiler_skip_conditions": null,
@@ -17077,7 +17077,7 @@
       "purpose": "Reject legacy metadata dictionary key that does not match encoded CKRecord identity while retaining source archive.",
       "dependencies_setup_actions_postconditions": {
         "setup": "Fresh fixture constructs all-model in-memory SwiftData and separate unique UserDefaults suites; failure injection uses a per-test file-backed read-only store.",
-        "action_postconditions": "Seed key \u201cwrong\u201d with system fields for record \u201cright\u201d; assert invalidLegacyMetadata and one source retained."
+        "action_postconditions": "Seed key “wrong” with system fields for record “right”; assert invalidLegacyMetadata and one source retained."
       },
       "synchronization_timeout_tolerance": {
         "synchronization": "Await prepareStorage/migration and use direct persistence fetch assertions; no sleep or yield used as completion.",
@@ -17085,7 +17085,7 @@
       },
       "compiler_skip_conditions": "No per-test compiler guard, opt-in flag, or skip applies.",
       "rules": {
-        "1": "Seed key \u201cwrong\u201d with system fields for record \u201cright\u201d; assert invalidLegacyMetadata and one source retained.",
+        "1": "Seed key “wrong” with system fields for record “right”; assert invalidLegacyMetadata and one source retained.",
         "2": "Await prepareStorage/migration and use direct persistence fetch assertions; no sleep or yield used as completion.",
         "3": "N/A: no playback or elapsed-time measurement; 58,404-row case asserts affected-row semantics, not duration.",
         "4": "Await prepareStorage/migration and use direct persistence fetch assertions; no sleep or yield used as completion. No detached work remains after awaited task results.",
@@ -17097,7 +17097,7 @@
       },
       "decision": "keep",
       "dependencies_and_setup": "Fresh in-memory SwiftData fixture and unique UserDefaults suites; per-case source archives and synthetic CKRecords.",
-      "action_postconditions": "Seed key \u201cwrong\u201d with system fields for record \u201cright\u201d; assert invalidLegacyMetadata and one source retained.",
+      "action_postconditions": "Seed key “wrong” with system fields for record “right”; assert invalidLegacyMetadata and one source retained.",
       "synchronization": "Await prepareStorage/migration and use direct persistence fetch assertions; no sleep or yield used as completion.",
       "timeout_tolerance": "N/A: no elapsed-time tolerance.",
       "classification": "Deterministic persistence migration test using CloudKit-encoded fixture records and in-memory SwiftData/isolated UserDefaults; no real CloudKit account is used.",
@@ -17425,7 +17425,7 @@
       "identifier": "Tests/BleatCoreTests/PrivateCloudSyncTests.swift::testEveryPrivateCloudErrorPreservesDiagnosticFailureCode",
       "source": {
         "path": "Tests/BleatCoreTests/PrivateCloudSyncTests.swift",
-        "line": 72
+        "line": 151
       },
       "source_reviewed": true,
       "review_status": "source_reviewed",
@@ -17467,6 +17467,12 @@
         "synchronizationAndOwnership": "Independent current-schema in-memory containers and owned UUID defaults; awaited actor/store operations. Reconstructed stores share the same container/dependencies. The read-only failure case alone owns a temporary disk store. Synthetic records do not establish live CloudKit, process durability, UI decisions or measured write amplification.",
         "executionEvidence": "docs/release-evidence/test-reliability-core-followups.md#private-cloud-record-and-persistence-context-review-372",
         "historicalAssessment": "Original primary fields remain historical; this scoped review states only current observable assertions and explicit limits."
+      },
+      "settingsConflictReview20261028": {
+        "issue": "https://github.com/terminaloutcomes/bleat/issues/484",
+        "decision": "update genuine-conflict fixture, retry/revision assertions or typed diagnostic map",
+        "assessment": "Distinct independent remote records represent real concurrent changes rather than an unchanged echo; keeping local retains pending choice across failed save/recreation and rejects stale completion before confirmed retry. Existing diagnostic mapping includes the new settings-choice revision cause.",
+        "evidence": "Standalone unsigned host gate: 619 passed, one named synchronizable-Keychain exclusion; coverage exported. Focused cloud/persistence: 75 declared tests across two suites. Independent review found no blocker. Earlier stacked results, initial standalone compile failure and mutable-fixture alias failure remain retained separately; no source correctness failure was hidden."
       }
     },
     {
@@ -17665,7 +17671,7 @@
       },
       "source_reviewed": true,
       "review_status": "source_reviewed",
-      "purpose": "Discard an interrupted fetched batch\u2019s partial persistence and allow the complete batch to reconcile on retry.",
+      "purpose": "Discard an interrupted fetched batch’s partial persistence and allow the complete batch to reconcile on retry.",
       "dependencies_setup_actions_postconditions": {
         "setup": "Fresh CloudKit test fixture where needed: in-memory SwiftData schema, isolated unique UserDefaults suite, typed synthetic CKRecords/CKErrors and deterministic local account/statistics data.",
         "action_postconditions": "Fresh sync fixture; script checkpoint to throw callbackTimedOut on third record, assert typed error and empty statistics archive; replay records without failure and assert all three slices persisted."
@@ -18477,7 +18483,7 @@
       "identifier": "Tests/BleatCoreTests/PrivateCloudSyncTests.swift::testFetchedConfigurationConflictWaitsForUserDecision",
       "source": {
         "path": "Tests/BleatCoreTests/PrivateCloudSyncTests.swift",
-        "line": 854
+        "line": 1352
       },
       "source_reviewed": true,
       "review_status": "source_reviewed",
@@ -18519,6 +18525,12 @@
         "synchronizationAndOwnership": "Independent current-schema in-memory containers and owned UUID defaults; awaited actor/store operations. Reconstructed stores share the same container/dependencies. The read-only failure case alone owns a temporary disk store. Synthetic records do not establish live CloudKit, process durability, UI decisions or measured write amplification.",
         "executionEvidence": "docs/release-evidence/test-reliability-core-followups.md#private-cloud-record-and-persistence-context-review-372",
         "historicalAssessment": "Original primary fields remain historical; this scoped review states only current observable assertions and explicit limits."
+      },
+      "settingsConflictReview20261028": {
+        "issue": "https://github.com/terminaloutcomes/bleat/issues/484",
+        "decision": "update genuine-conflict fixture, retry/revision assertions or typed diagnostic map",
+        "assessment": "Distinct independent remote records represent real concurrent changes rather than an unchanged echo; keeping local retains pending choice across failed save/recreation and rejects stale completion before confirmed retry. Existing diagnostic mapping includes the new settings-choice revision cause.",
+        "evidence": "Standalone unsigned host gate: 619 passed, one named synchronizable-Keychain exclusion; coverage exported. Focused cloud/persistence: 75 declared tests across two suites. Independent review found no blocker. Earlier stacked results, initial standalone compile failure and mutable-fixture alias failure remain retained separately; no source correctness failure was hidden."
       }
     },
     {
@@ -18669,7 +18681,7 @@
       "identifier": "Tests/BleatCoreTests/PrivateCloudSyncTests.swift::testUsingICloudResolvesConfigurationConflict",
       "source": {
         "path": "Tests/BleatCoreTests/PrivateCloudSyncTests.swift",
-        "line": 1066
+        "line": 1577
       },
       "source_reviewed": true,
       "review_status": "source_reviewed",
@@ -18711,6 +18723,12 @@
         "synchronizationAndOwnership": "Independent current-schema in-memory containers and owned UUID defaults; awaited actor/store operations. Reconstructed stores share the same container/dependencies. The read-only failure case alone owns a temporary disk store. Synthetic records do not establish live CloudKit, process durability, UI decisions or measured write amplification.",
         "executionEvidence": "docs/release-evidence/test-reliability-core-followups.md#private-cloud-record-and-persistence-context-review-372",
         "historicalAssessment": "Original primary fields remain historical; this scoped review states only current observable assertions and explicit limits."
+      },
+      "settingsConflictReview20261028": {
+        "issue": "https://github.com/terminaloutcomes/bleat/issues/484",
+        "decision": "update genuine-conflict fixture, retry/revision assertions or typed diagnostic map",
+        "assessment": "Distinct independent remote records represent real concurrent changes rather than an unchanged echo; keeping local retains pending choice across failed save/recreation and rejects stale completion before confirmed retry. Existing diagnostic mapping includes the new settings-choice revision cause.",
+        "evidence": "Standalone unsigned host gate: 619 passed, one named synchronizable-Keychain exclusion; coverage exported. Focused cloud/persistence: 75 declared tests across two suites. Independent review found no blocker. Earlier stacked results, initial standalone compile failure and mutable-fixture alias failure remain retained separately; no source correctness failure was hidden."
       }
     },
     {
@@ -23354,7 +23372,7 @@
       },
       "source_reviewed": true,
       "review_status": "source_reviewed",
-      "purpose": "Reset account\u2019s already checkpointed interval without resurrecting that segment as playback grows; preserve concurrent account accumulator.",
+      "purpose": "Reset account’s already checkpointed interval without resurrecting that segment as playback grows; preserve concurrent account accumulator.",
       "dependencies_setup_actions_postconditions": {
         "setup": "Fresh in-memory StatisticsRepository/ModelContainer with fixed account/item/date; file-backed failure and opt-in tests use unique temporary root/store.",
         "action_postconditions": "Parameterized second=5/7; sample both accounts through checkpoint, assert persisted first slice 5s; reset selected range; continue both and finish; assert two replacement slices, new ID/start time, expected totals and other account unchanged."
@@ -26213,11 +26231,11 @@
         "line": 10
       },
       "source_reviewed": true,
-      "purpose": "Generate a one-second AAC M4A, export the 0.25\u20130.75 second chapter, reopen it, and verify duration and audio metadata.",
+      "purpose": "Generate a one-second AAC M4A, export the 0.25–0.75 second chapter, reopen it, and verify duration and audio metadata.",
       "dependencies_and_setup": "AVFoundation-guarded host test; creates a unique temporary M4A and generated silence. Cleanup is registered before generation/export, including exporter failure.",
-      "action_postconditions": "Await export; reopen AVAudioFile; verify duration 0.45\u20130.55s, metadata duration 450\u2013550ms, nonzero bytes, M4A/AAC, 44.1kHz stereo.",
+      "action_postconditions": "Await export; reopen AVAudioFile; verify duration 0.45–0.55s, metadata duration 450–550ms, nonzero bytes, M4A/AAC, 44.1kHz stereo.",
       "synchronization": "Await exporter completion before reopening and inspecting output.",
-      "timeout_tolerance": "No operation timeout; \u00b150ms duration tolerance around requested 500ms output, accommodates encoded frame granularity.",
+      "timeout_tolerance": "No operation timeout; ±50ms duration tolerance around requested 500ms output, accommodates encoded frame granularity.",
       "classification": "Local AVFoundation media-file integration with generated input; no network/device service.",
       "compiler_skip": "Whole file compiles only when canImport(AVFoundation).",
       "decision": "fix",
@@ -26248,9 +26266,9 @@
       "source_reviewed": true,
       "purpose": "Transcode a bundled silent MP3 fixture into a readable AAC M4A chapter and verify format/duration.",
       "dependencies_and_setup": "AVFoundation-guarded host test; decodes the fixed embedded MP3 fixture to a unique temporary file; cleanup is registered before file write/export.",
-      "action_postconditions": "Await export, open AVAudioFile, assert duration 100\u2013400ms, M4A container and AAC codec.",
+      "action_postconditions": "Await export, open AVAudioFile, assert duration 100–400ms, M4A container and AAC codec.",
       "synchronization": "Await exporter completion before opening/inspecting the M4A.",
-      "timeout_tolerance": "No operation timeout; broad 100\u2013400ms output-duration range for requested 200ms MP3-frame/transcode path.",
+      "timeout_tolerance": "No operation timeout; broad 100–400ms output-duration range for requested 200ms MP3-frame/transcode path.",
       "classification": "Local AVFoundation media-file integration using a bundled encoded audio fixture.",
       "compiler_skip": "Whole file compiles only when canImport(AVFoundation).",
       "decision": "fix",
@@ -27945,6 +27963,366 @@
       "timeout_tolerance": "No elapsed-time or playback tolerance applies.",
       "classification": "Deterministic logic plus local SwiftData framework integration only; no real cloud, Keychain or live server claim.",
       "compiler_skip": "No skip, opt-in or compiler condition applies."
+    },
+    {
+      "identifier": "Tests/BleatCoreTests/PrivateCloudSyncTests.swift::testUnchangedCloudSettingsPreserveRecentLocalEditAfterRelaunch",
+      "source": {
+        "path": "Tests/BleatCoreTests/PrivateCloudSyncTests.swift",
+        "line": 984
+      },
+      "source_reviewed": true,
+      "review_status": "source_reviewed",
+      "purpose": "Both prepare-before-fetch arguments retain a local 1.25 rate against a structurally equal old cloud value after actor recreation, without conflict, and prepare the local upload.",
+      "dependencies_setup_actions_postconditions": {
+        "setup": "Fresh CloudKit test fixture where needed: in-memory SwiftData schema, isolated unique UserDefaults suite, typed synthetic CKRecords/CKErrors and deterministic local account/statistics data.",
+        "action_postconditions": "Both prepare-before-fetch arguments retain a local 1.25 rate against a structurally equal old cloud value after actor recreation, without conflict, and prepare the local upload."
+      },
+      "synchronization_timeout_tolerance": {
+        "synchronization": "Await all lifecycle/store/CloudKit adapter operations. No sleep, guessed yield, or unbounded event wait is used.",
+        "timeout_tolerance": "N/A: no elapsed-time assertion or timed condition wait."
+      },
+      "compiler_skip_conditions": "No per-test compiler guard, opt-in flag, or skip applies.",
+      "rules": {
+        "1": "Both prepare-before-fetch arguments retain a local 1.25 rate against a structurally equal old cloud value after actor recreation, without conflict, and prepare the local upload.",
+        "2": "Await all lifecycle/store/CloudKit adapter operations. No sleep, guessed yield, or unbounded event wait is used.",
+        "3": "N/A: no playback seek/position assertion; elapsed-time checks apply to CloudKit callback deadline behavior and are assessed in rule 7.",
+        "4": "Await all lifecycle/store/CloudKit adapter operations. No sleep, guessed yield, or unbounded event wait is used. All other async work is awaited; callback cancellation/task-local behavior is asserted explicitly.",
+        "5": "State is local to a fresh in-memory persistence fixture and unique UserDefaults suite; value-only tests construct all inputs in the body.",
+        "6": "Deterministic host CloudKit/state-machine test using synthetic CKRecord/CKError values, in-memory SwiftData, and a unique UserDefaults suite.",
+        "7": "No elapsed-time thresholds, retry-to-green or timeout changes.",
+        "8": "Typed operation/cause, state, values, and counts are asserted; deadline failure paths assert operation and cause.",
+        "9": "Individually inspected body and scoped fixture helpers; execution evidence remains separate from inventory parity."
+      },
+      "decision": "keep",
+      "dependencies_and_setup": "Uses synthetic CloudKit data and deterministic local stores; state-machine tests call makeSyncStoreFixture() which creates a fresh in-memory container and unique defaults suite, removed in defer.",
+      "action_postconditions": "Both prepare-before-fetch arguments retain a local 1.25 rate against a structurally equal old cloud value after actor recreation, without conflict, and prepare the local upload.",
+      "synchronization": "Await all lifecycle/store/CloudKit adapter operations. No sleep, guessed yield, or unbounded event wait is used.",
+      "timeout_tolerance": "N/A: no time tolerance.",
+      "classification": "Deterministic host CloudKit/state-machine test using synthetic CKRecord/CKError values, in-memory SwiftData, and a unique UserDefaults suite.",
+      "compiler_skip": "No per-test compiler guard, opt-in flag, or skip applies.",
+      "reason": "Both prepare-before-fetch arguments retain a local 1.25 rate against a structurally equal old cloud value after actor recreation, without conflict, and prepare the local upload.",
+      "shared_helper_review": "Inspected makeSyncStoreFixture (in-memory ModelContainer, unique UserDefaults suite, scoped store/account/statistics/configuration dependencies), value builders, and actor spies/checkpoint. CloudKitCancellationProbe.waitForEntry uses an unbounded continuation; both callers are explicitly tracked.",
+      "settingsConflictReview20261028": {
+        "issue": "https://github.com/terminaloutcomes/bleat/issues/484",
+        "base": "483f85e38221a6c59fe5e3f975bbdaffd7729607",
+        "decision": "add deterministic settings baseline regression",
+        "evidence": "Standalone unsigned host gate: 619 passed, one named synchronizable-Keychain exclusion; coverage exported. Focused cloud/persistence: 75 declared tests across two suites. Independent review found no blocker. Earlier stacked results, initial standalone compile failure and mutable-fixture alias failure remain retained separately; no source correctness failure was hidden."
+      }
+    },
+    {
+      "identifier": "Tests/BleatCoreTests/PrivateCloudSyncTests.swift::testServerSettingsConflictDistinguishesEchoAndConcurrentEdit",
+      "source": {
+        "path": "Tests/BleatCoreTests/PrivateCloudSyncTests.swift",
+        "line": 1036
+      },
+      "source_reviewed": true,
+      "review_status": "source_reviewed",
+      "purpose": "Four cases combine server rate 1.0/1.75 and fetched-before-failure false/true with acknowledged 1.0, submitted 1.25 and newer local 1.5. Only unchanged cloud permits retry; genuinely concurrent/pending choices stay explicit. Independent fetch/failure CKRecords prevent accidental fixture mutation.",
+      "dependencies_setup_actions_postconditions": {
+        "setup": "Fresh CloudKit test fixture where needed: in-memory SwiftData schema, isolated unique UserDefaults suite, typed synthetic CKRecords/CKErrors and deterministic local account/statistics data.",
+        "action_postconditions": "Four cases combine server rate 1.0/1.75 and fetched-before-failure false/true with acknowledged 1.0, submitted 1.25 and newer local 1.5. Only unchanged cloud permits retry; genuinely concurrent/pending choices stay explicit. Independent fetch/failure CKRecords prevent accidental fixture mutation."
+      },
+      "synchronization_timeout_tolerance": {
+        "synchronization": "Await all lifecycle/store/CloudKit adapter operations. No sleep, guessed yield, or unbounded event wait is used.",
+        "timeout_tolerance": "N/A: no elapsed-time assertion or timed condition wait."
+      },
+      "compiler_skip_conditions": "No per-test compiler guard, opt-in flag, or skip applies.",
+      "rules": {
+        "1": "Four cases combine server rate 1.0/1.75 and fetched-before-failure false/true with acknowledged 1.0, submitted 1.25 and newer local 1.5. Only unchanged cloud permits retry; genuinely concurrent/pending choices stay explicit. Independent fetch/failure CKRecords prevent accidental fixture mutation.",
+        "2": "Await all lifecycle/store/CloudKit adapter operations. No sleep, guessed yield, or unbounded event wait is used.",
+        "3": "N/A: no playback seek/position assertion; elapsed-time checks apply to CloudKit callback deadline behavior and are assessed in rule 7.",
+        "4": "Await all lifecycle/store/CloudKit adapter operations. No sleep, guessed yield, or unbounded event wait is used. All other async work is awaited; callback cancellation/task-local behavior is asserted explicitly.",
+        "5": "State is local to a fresh in-memory persistence fixture and unique UserDefaults suite; value-only tests construct all inputs in the body.",
+        "6": "Deterministic host CloudKit/state-machine test using synthetic CKRecord/CKError values, in-memory SwiftData, and a unique UserDefaults suite.",
+        "7": "No elapsed-time thresholds, retry-to-green or timeout changes.",
+        "8": "Typed operation/cause, state, values, and counts are asserted; deadline failure paths assert operation and cause.",
+        "9": "Individually inspected body and scoped fixture helpers; execution evidence remains separate from inventory parity."
+      },
+      "decision": "keep",
+      "dependencies_and_setup": "Uses synthetic CloudKit data and deterministic local stores; state-machine tests call makeSyncStoreFixture() which creates a fresh in-memory container and unique defaults suite, removed in defer.",
+      "action_postconditions": "Four cases combine server rate 1.0/1.75 and fetched-before-failure false/true with acknowledged 1.0, submitted 1.25 and newer local 1.5. Only unchanged cloud permits retry; genuinely concurrent/pending choices stay explicit. Independent fetch/failure CKRecords prevent accidental fixture mutation.",
+      "synchronization": "Await all lifecycle/store/CloudKit adapter operations. No sleep, guessed yield, or unbounded event wait is used.",
+      "timeout_tolerance": "N/A: no time tolerance.",
+      "classification": "Deterministic host CloudKit/state-machine test using synthetic CKRecord/CKError values, in-memory SwiftData, and a unique UserDefaults suite.",
+      "compiler_skip": "No per-test compiler guard, opt-in flag, or skip applies.",
+      "reason": "An unchanged server payload in a serverRecordChanged response retains and retries the 1.25 local edit without a prompt; outgoing decoded snapshot matches.",
+      "shared_helper_review": "Inspected makeSyncStoreFixture (in-memory ModelContainer, unique UserDefaults suite, scoped store/account/statistics/configuration dependencies), value builders, and actor spies/checkpoint. CloudKitCancellationProbe.waitForEntry uses an unbounded continuation; both callers are explicitly tracked.",
+      "settingsConflictReview20261028": {
+        "issue": "https://github.com/terminaloutcomes/bleat/issues/484",
+        "base": "483f85e38221a6c59fe5e3f975bbdaffd7729607",
+        "decision": "add deterministic settings baseline regression",
+        "evidence": "Standalone unsigned host gate: 619 passed, one named synchronizable-Keychain exclusion; coverage exported. Focused cloud/persistence: 75 declared tests across two suites. Independent review found no blocker. Earlier stacked results, initial standalone compile failure and mutable-fixture alias failure remain retained separately; no source correctness failure was hidden."
+      }
+    },
+    {
+      "identifier": "Tests/BleatCoreTests/PrivateCloudSyncTests.swift::testDurableSettingsBaselineSurvivesMissingTransportMetadata",
+      "source": {
+        "path": "Tests/BleatCoreTests/PrivateCloudSyncTests.swift",
+        "line": 1112
+      },
+      "source_reviewed": true,
+      "review_status": "source_reviewed",
+      "purpose": "A valid persisted baseline without record metadata still preserves a subsequent 1.25 local edit when old cloud state arrives.",
+      "dependencies_setup_actions_postconditions": {
+        "setup": "Fresh CloudKit test fixture where needed: in-memory SwiftData schema, isolated unique UserDefaults suite, typed synthetic CKRecords/CKErrors and deterministic local account/statistics data.",
+        "action_postconditions": "A valid persisted baseline without record metadata still preserves a subsequent 1.25 local edit when old cloud state arrives."
+      },
+      "synchronization_timeout_tolerance": {
+        "synchronization": "Await all lifecycle/store/CloudKit adapter operations. No sleep, guessed yield, or unbounded event wait is used.",
+        "timeout_tolerance": "N/A: no elapsed-time assertion or timed condition wait."
+      },
+      "compiler_skip_conditions": "No per-test compiler guard, opt-in flag, or skip applies.",
+      "rules": {
+        "1": "A valid persisted baseline without record metadata still preserves a subsequent 1.25 local edit when old cloud state arrives.",
+        "2": "Await all lifecycle/store/CloudKit adapter operations. No sleep, guessed yield, or unbounded event wait is used.",
+        "3": "N/A: no playback seek/position assertion; elapsed-time checks apply to CloudKit callback deadline behavior and are assessed in rule 7.",
+        "4": "Await all lifecycle/store/CloudKit adapter operations. No sleep, guessed yield, or unbounded event wait is used. All other async work is awaited; callback cancellation/task-local behavior is asserted explicitly.",
+        "5": "State is local to a fresh in-memory persistence fixture and unique UserDefaults suite; value-only tests construct all inputs in the body.",
+        "6": "Deterministic host CloudKit/state-machine test using synthetic CKRecord/CKError values, in-memory SwiftData, and a unique UserDefaults suite.",
+        "7": "No elapsed-time thresholds, retry-to-green or timeout changes.",
+        "8": "Typed operation/cause, state, values, and counts are asserted; deadline failure paths assert operation and cause.",
+        "9": "Individually inspected body and scoped fixture helpers; execution evidence remains separate from inventory parity."
+      },
+      "decision": "keep",
+      "dependencies_and_setup": "Uses synthetic CloudKit data and deterministic local stores; state-machine tests call makeSyncStoreFixture() which creates a fresh in-memory container and unique defaults suite, removed in defer.",
+      "action_postconditions": "A valid persisted baseline without record metadata still preserves a subsequent 1.25 local edit when old cloud state arrives.",
+      "synchronization": "Await all lifecycle/store/CloudKit adapter operations. No sleep, guessed yield, or unbounded event wait is used.",
+      "timeout_tolerance": "N/A: no time tolerance.",
+      "classification": "Deterministic host CloudKit/state-machine test using synthetic CKRecord/CKError values, in-memory SwiftData, and a unique UserDefaults suite.",
+      "compiler_skip": "No per-test compiler guard, opt-in flag, or skip applies.",
+      "reason": "A valid persisted baseline without record metadata still preserves a subsequent 1.25 local edit when old cloud state arrives.",
+      "shared_helper_review": "Inspected makeSyncStoreFixture (in-memory ModelContainer, unique UserDefaults suite, scoped store/account/statistics/configuration dependencies), value builders, and actor spies/checkpoint. CloudKitCancellationProbe.waitForEntry uses an unbounded continuation; both callers are explicitly tracked.",
+      "settingsConflictReview20261028": {
+        "issue": "https://github.com/terminaloutcomes/bleat/issues/484",
+        "base": "483f85e38221a6c59fe5e3f975bbdaffd7729607",
+        "decision": "add deterministic settings baseline regression",
+        "evidence": "Standalone unsigned host gate: 619 passed, one named synchronizable-Keychain exclusion; coverage exported. Focused cloud/persistence: 75 declared tests across two suites. Independent review found no blocker. Earlier stacked results, initial standalone compile failure and mutable-fixture alias failure remain retained separately; no source correctness failure was hidden."
+      }
+    },
+    {
+      "identifier": "Tests/BleatCoreTests/PrivateCloudSyncTests.swift::testOlderCloudSettingsSelectionCannotCompleteOverNewerConflict",
+      "source": {
+        "path": "Tests/BleatCoreTests/PrivateCloudSyncTests.swift",
+        "line": 1142
+      },
+      "source_reviewed": true,
+      "review_status": "source_reviewed",
+      "purpose": "Deterministically staged post-apply continuation rejects an older conflict revision with configurationSelectionChanged, retaining the newer prompt and structurally equal baseline; this is not a live actor-scheduler/device claim.",
+      "dependencies_setup_actions_postconditions": {
+        "setup": "Fresh CloudKit test fixture where needed: in-memory SwiftData schema, isolated unique UserDefaults suite, typed synthetic CKRecords/CKErrors and deterministic local account/statistics data.",
+        "action_postconditions": "Deterministically staged post-apply continuation rejects an older conflict revision with configurationSelectionChanged, retaining the newer prompt and structurally equal baseline; this is not a live actor-scheduler/device claim."
+      },
+      "synchronization_timeout_tolerance": {
+        "synchronization": "Await all lifecycle/store/CloudKit adapter operations. No sleep, guessed yield, or unbounded event wait is used.",
+        "timeout_tolerance": "N/A: no elapsed-time assertion or timed condition wait."
+      },
+      "compiler_skip_conditions": "No per-test compiler guard, opt-in flag, or skip applies.",
+      "rules": {
+        "1": "Deterministically staged post-apply continuation rejects an older conflict revision with configurationSelectionChanged, retaining the newer prompt and structurally equal baseline; this is not a live actor-scheduler/device claim.",
+        "2": "Await all lifecycle/store/CloudKit adapter operations. No sleep, guessed yield, or unbounded event wait is used.",
+        "3": "N/A: no playback seek/position assertion; elapsed-time checks apply to CloudKit callback deadline behavior and are assessed in rule 7.",
+        "4": "Await all lifecycle/store/CloudKit adapter operations. No sleep, guessed yield, or unbounded event wait is used. All other async work is awaited; callback cancellation/task-local behavior is asserted explicitly.",
+        "5": "State is local to a fresh in-memory persistence fixture and unique UserDefaults suite; value-only tests construct all inputs in the body.",
+        "6": "Deterministic host CloudKit/state-machine test using synthetic CKRecord/CKError values, in-memory SwiftData, and a unique UserDefaults suite.",
+        "7": "No elapsed-time thresholds, retry-to-green or timeout changes.",
+        "8": "Typed operation/cause, state, values, and counts are asserted; deadline failure paths assert operation and cause.",
+        "9": "Individually inspected body and scoped fixture helpers; execution evidence remains separate from inventory parity."
+      },
+      "decision": "keep",
+      "dependencies_and_setup": "Uses synthetic CloudKit data and deterministic local stores; state-machine tests call makeSyncStoreFixture() which creates a fresh in-memory container and unique defaults suite, removed in defer.",
+      "action_postconditions": "Deterministically staged post-apply continuation rejects an older conflict revision with configurationSelectionChanged, retaining the newer prompt and structurally equal baseline; this is not a live actor-scheduler/device claim.",
+      "synchronization": "Await all lifecycle/store/CloudKit adapter operations. No sleep, guessed yield, or unbounded event wait is used.",
+      "timeout_tolerance": "N/A: no time tolerance.",
+      "classification": "Deterministic host CloudKit/state-machine test using synthetic CKRecord/CKError values, in-memory SwiftData, and a unique UserDefaults suite.",
+      "compiler_skip": "No per-test compiler guard, opt-in flag, or skip applies.",
+      "reason": "Deterministically staged post-apply continuation rejects an older conflict revision with configurationSelectionChanged, retaining the newer prompt and structurally equal baseline; this is not a live actor-scheduler/device claim.",
+      "shared_helper_review": "Inspected makeSyncStoreFixture (in-memory ModelContainer, unique UserDefaults suite, scoped store/account/statistics/configuration dependencies), value builders, and actor spies/checkpoint. CloudKitCancellationProbe.waitForEntry uses an unbounded continuation; both callers are explicitly tracked.",
+      "settingsConflictReview20261028": {
+        "issue": "https://github.com/terminaloutcomes/bleat/issues/484",
+        "base": "483f85e38221a6c59fe5e3f975bbdaffd7729607",
+        "decision": "add deterministic settings baseline regression",
+        "evidence": "Standalone unsigned host gate: 619 passed, one named synchronizable-Keychain exclusion; coverage exported. Focused cloud/persistence: 75 declared tests across two suites. Independent review found no blocker. Earlier stacked results, initial standalone compile failure and mutable-fixture alias failure remain retained separately; no source correctness failure was hidden."
+      }
+    },
+    {
+      "identifier": "Tests/BleatCoreTests/PrivateCloudSyncTests.swift::testMissingBaselineNeverTreatsUnsentSettingsAsAcknowledged",
+      "source": {
+        "path": "Tests/BleatCoreTests/PrivateCloudSyncTests.swift",
+        "line": 1208
+      },
+      "source_reviewed": true,
+      "review_status": "source_reviewed",
+      "purpose": "Older retained unsent 1.25 payload with synchronized digest for 1.0 and absent new baseline preserves local and prompts rather than treating dirty metadata as acknowledged.",
+      "dependencies_setup_actions_postconditions": {
+        "setup": "Fresh CloudKit test fixture where needed: in-memory SwiftData schema, isolated unique UserDefaults suite, typed synthetic CKRecords/CKErrors and deterministic local account/statistics data.",
+        "action_postconditions": "Older retained unsent 1.25 payload with synchronized digest for 1.0 and absent new baseline preserves local and prompts rather than treating dirty metadata as acknowledged."
+      },
+      "synchronization_timeout_tolerance": {
+        "synchronization": "Await all lifecycle/store/CloudKit adapter operations. No sleep, guessed yield, or unbounded event wait is used.",
+        "timeout_tolerance": "N/A: no elapsed-time assertion or timed condition wait."
+      },
+      "compiler_skip_conditions": "No per-test compiler guard, opt-in flag, or skip applies.",
+      "rules": {
+        "1": "Older retained unsent 1.25 payload with synchronized digest for 1.0 and absent new baseline preserves local and prompts rather than treating dirty metadata as acknowledged.",
+        "2": "Await all lifecycle/store/CloudKit adapter operations. No sleep, guessed yield, or unbounded event wait is used.",
+        "3": "N/A: no playback seek/position assertion; elapsed-time checks apply to CloudKit callback deadline behavior and are assessed in rule 7.",
+        "4": "Await all lifecycle/store/CloudKit adapter operations. No sleep, guessed yield, or unbounded event wait is used. All other async work is awaited; callback cancellation/task-local behavior is asserted explicitly.",
+        "5": "State is local to a fresh in-memory persistence fixture and unique UserDefaults suite; value-only tests construct all inputs in the body.",
+        "6": "Deterministic host CloudKit/state-machine test using synthetic CKRecord/CKError values, in-memory SwiftData, and a unique UserDefaults suite.",
+        "7": "No elapsed-time thresholds, retry-to-green or timeout changes.",
+        "8": "Typed operation/cause, state, values, and counts are asserted; deadline failure paths assert operation and cause.",
+        "9": "Individually inspected body and scoped fixture helpers; execution evidence remains separate from inventory parity."
+      },
+      "decision": "keep",
+      "dependencies_and_setup": "Uses synthetic CloudKit data and deterministic local stores; state-machine tests call makeSyncStoreFixture() which creates a fresh in-memory container and unique defaults suite, removed in defer.",
+      "action_postconditions": "Older retained unsent 1.25 payload with synchronized digest for 1.0 and absent new baseline preserves local and prompts rather than treating dirty metadata as acknowledged.",
+      "synchronization": "Await all lifecycle/store/CloudKit adapter operations. No sleep, guessed yield, or unbounded event wait is used.",
+      "timeout_tolerance": "N/A: no time tolerance.",
+      "classification": "Deterministic host CloudKit/state-machine test using synthetic CKRecord/CKError values, in-memory SwiftData, and a unique UserDefaults suite.",
+      "compiler_skip": "No per-test compiler guard, opt-in flag, or skip applies.",
+      "reason": "Older retained unsent 1.25 payload with synchronized digest for 1.0 and absent new baseline preserves local and prompts rather than treating dirty metadata as acknowledged.",
+      "shared_helper_review": "Inspected makeSyncStoreFixture (in-memory ModelContainer, unique UserDefaults suite, scoped store/account/statistics/configuration dependencies), value builders, and actor spies/checkpoint. CloudKitCancellationProbe.waitForEntry uses an unbounded continuation; both callers are explicitly tracked.",
+      "settingsConflictReview20261028": {
+        "issue": "https://github.com/terminaloutcomes/bleat/issues/484",
+        "base": "483f85e38221a6c59fe5e3f975bbdaffd7729607",
+        "decision": "add deterministic settings baseline regression",
+        "evidence": "Standalone unsigned host gate: 619 passed, one named synchronizable-Keychain exclusion; coverage exported. Focused cloud/persistence: 75 declared tests across two suites. Independent review found no blocker. Earlier stacked results, initial standalone compile failure and mutable-fixture alias failure remain retained separately; no source correctness failure was hidden."
+      }
+    },
+    {
+      "identifier": "Tests/BleatCoreTests/PrivateCloudSyncTests.swift::testConfigurationBaselineRecoversFromAcknowledgedMetadata",
+      "source": {
+        "path": "Tests/BleatCoreTests/PrivateCloudSyncTests.swift",
+        "line": 1253
+      },
+      "source_reviewed": true,
+      "review_status": "source_reviewed",
+      "purpose": "A missing new baseline recovers only a payload matching synchronized metadata digest, survives local preparation/recreation, and is cleared by cloud metadata reset.",
+      "dependencies_setup_actions_postconditions": {
+        "setup": "Fresh CloudKit test fixture where needed: in-memory SwiftData schema, isolated unique UserDefaults suite, typed synthetic CKRecords/CKErrors and deterministic local account/statistics data.",
+        "action_postconditions": "A missing new baseline recovers only a payload matching synchronized metadata digest, survives local preparation/recreation, and is cleared by cloud metadata reset."
+      },
+      "synchronization_timeout_tolerance": {
+        "synchronization": "Await all lifecycle/store/CloudKit adapter operations. No sleep, guessed yield, or unbounded event wait is used.",
+        "timeout_tolerance": "N/A: no elapsed-time assertion or timed condition wait."
+      },
+      "compiler_skip_conditions": "No per-test compiler guard, opt-in flag, or skip applies.",
+      "rules": {
+        "1": "A missing new baseline recovers only a payload matching synchronized metadata digest, survives local preparation/recreation, and is cleared by cloud metadata reset.",
+        "2": "Await all lifecycle/store/CloudKit adapter operations. No sleep, guessed yield, or unbounded event wait is used.",
+        "3": "N/A: no playback seek/position assertion; elapsed-time checks apply to CloudKit callback deadline behavior and are assessed in rule 7.",
+        "4": "Await all lifecycle/store/CloudKit adapter operations. No sleep, guessed yield, or unbounded event wait is used. All other async work is awaited; callback cancellation/task-local behavior is asserted explicitly.",
+        "5": "State is local to a fresh in-memory persistence fixture and unique UserDefaults suite; value-only tests construct all inputs in the body.",
+        "6": "Deterministic host CloudKit/state-machine test using synthetic CKRecord/CKError values, in-memory SwiftData, and a unique UserDefaults suite.",
+        "7": "No elapsed-time thresholds, retry-to-green or timeout changes.",
+        "8": "Typed operation/cause, state, values, and counts are asserted; deadline failure paths assert operation and cause.",
+        "9": "Individually inspected body and scoped fixture helpers; execution evidence remains separate from inventory parity."
+      },
+      "decision": "keep",
+      "dependencies_and_setup": "Uses synthetic CloudKit data and deterministic local stores; state-machine tests call makeSyncStoreFixture() which creates a fresh in-memory container and unique defaults suite, removed in defer.",
+      "action_postconditions": "A missing new baseline recovers only a payload matching synchronized metadata digest, survives local preparation/recreation, and is cleared by cloud metadata reset.",
+      "synchronization": "Await all lifecycle/store/CloudKit adapter operations. No sleep, guessed yield, or unbounded event wait is used.",
+      "timeout_tolerance": "N/A: no time tolerance.",
+      "classification": "Deterministic host CloudKit/state-machine test using synthetic CKRecord/CKError values, in-memory SwiftData, and a unique UserDefaults suite.",
+      "compiler_skip": "No per-test compiler guard, opt-in flag, or skip applies.",
+      "reason": "A missing new baseline recovers only a payload matching synchronized metadata digest, survives local preparation/recreation, and is cleared by cloud metadata reset.",
+      "shared_helper_review": "Inspected makeSyncStoreFixture (in-memory ModelContainer, unique UserDefaults suite, scoped store/account/statistics/configuration dependencies), value builders, and actor spies/checkpoint. CloudKitCancellationProbe.waitForEntry uses an unbounded continuation; both callers are explicitly tracked.",
+      "settingsConflictReview20261028": {
+        "issue": "https://github.com/terminaloutcomes/bleat/issues/484",
+        "base": "483f85e38221a6c59fe5e3f975bbdaffd7729607",
+        "decision": "add deterministic settings baseline regression",
+        "evidence": "Standalone unsigned host gate: 619 passed, one named synchronizable-Keychain exclusion; coverage exported. Focused cloud/persistence: 75 declared tests across two suites. Independent review found no blocker. Earlier stacked results, initial standalone compile failure and mutable-fixture alias failure remain retained separately; no source correctness failure was hidden."
+      }
+    },
+    {
+      "identifier": "Tests/BleatCoreTests/PrivateCloudSyncTests.swift::testInvalidConfigurationBaselineFailsWithoutReplacingLocalSettings",
+      "source": {
+        "path": "Tests/BleatCoreTests/PrivateCloudSyncTests.swift",
+        "line": 1301
+      },
+      "source_reviewed": true,
+      "review_status": "source_reviewed",
+      "purpose": "Corrupt persisted baseline bytes produce typed invalidStoredState while local settings remain unchanged.",
+      "dependencies_setup_actions_postconditions": {
+        "setup": "Fresh CloudKit test fixture where needed: in-memory SwiftData schema, isolated unique UserDefaults suite, typed synthetic CKRecords/CKErrors and deterministic local account/statistics data.",
+        "action_postconditions": "Corrupt persisted baseline bytes produce typed invalidStoredState while local settings remain unchanged."
+      },
+      "synchronization_timeout_tolerance": {
+        "synchronization": "Await all lifecycle/store/CloudKit adapter operations. No sleep, guessed yield, or unbounded event wait is used.",
+        "timeout_tolerance": "N/A: no elapsed-time assertion or timed condition wait."
+      },
+      "compiler_skip_conditions": "No per-test compiler guard, opt-in flag, or skip applies.",
+      "rules": {
+        "1": "Corrupt persisted baseline bytes produce typed invalidStoredState while local settings remain unchanged.",
+        "2": "Await all lifecycle/store/CloudKit adapter operations. No sleep, guessed yield, or unbounded event wait is used.",
+        "3": "N/A: no playback seek/position assertion; elapsed-time checks apply to CloudKit callback deadline behavior and are assessed in rule 7.",
+        "4": "Await all lifecycle/store/CloudKit adapter operations. No sleep, guessed yield, or unbounded event wait is used. All other async work is awaited; callback cancellation/task-local behavior is asserted explicitly.",
+        "5": "State is local to a fresh in-memory persistence fixture and unique UserDefaults suite; value-only tests construct all inputs in the body.",
+        "6": "Deterministic host CloudKit/state-machine test using synthetic CKRecord/CKError values, in-memory SwiftData, and a unique UserDefaults suite.",
+        "7": "No elapsed-time thresholds, retry-to-green or timeout changes.",
+        "8": "Typed operation/cause, state, values, and counts are asserted; deadline failure paths assert operation and cause.",
+        "9": "Individually inspected body and scoped fixture helpers; execution evidence remains separate from inventory parity."
+      },
+      "decision": "keep",
+      "dependencies_and_setup": "Uses synthetic CloudKit data and deterministic local stores; state-machine tests call makeSyncStoreFixture() which creates a fresh in-memory container and unique defaults suite, removed in defer.",
+      "action_postconditions": "Corrupt persisted baseline bytes produce typed invalidStoredState while local settings remain unchanged.",
+      "synchronization": "Await all lifecycle/store/CloudKit adapter operations. No sleep, guessed yield, or unbounded event wait is used.",
+      "timeout_tolerance": "N/A: no time tolerance.",
+      "classification": "Deterministic host CloudKit/state-machine test using synthetic CKRecord/CKError values, in-memory SwiftData, and a unique UserDefaults suite.",
+      "compiler_skip": "No per-test compiler guard, opt-in flag, or skip applies.",
+      "reason": "Corrupt persisted baseline bytes produce typed invalidStoredState while local settings remain unchanged.",
+      "shared_helper_review": "Inspected makeSyncStoreFixture (in-memory ModelContainer, unique UserDefaults suite, scoped store/account/statistics/configuration dependencies), value builders, and actor spies/checkpoint. CloudKitCancellationProbe.waitForEntry uses an unbounded continuation; both callers are explicitly tracked.",
+      "settingsConflictReview20261028": {
+        "issue": "https://github.com/terminaloutcomes/bleat/issues/484",
+        "base": "483f85e38221a6c59fe5e3f975bbdaffd7729607",
+        "decision": "add deterministic settings baseline regression",
+        "evidence": "Standalone unsigned host gate: 619 passed, one named synchronizable-Keychain exclusion; coverage exported. Focused cloud/persistence: 75 declared tests across two suites. Independent review found no blocker. Earlier stacked results, initial standalone compile failure and mutable-fixture alias failure remain retained separately; no source correctness failure was hidden."
+      }
+    },
+    {
+      "identifier": "Tests/BleatCoreTests/PrivateCloudSyncTests.swift::testRemoteOnlyConfigurationEditAppliesAfterPreparation",
+      "source": {
+        "path": "Tests/BleatCoreTests/PrivateCloudSyncTests.swift",
+        "line": 1323
+      },
+      "source_reviewed": true,
+      "review_status": "source_reviewed",
+      "purpose": "A remote-only 1.5 rate applies without prompting when local equals the acknowledged baseline, even after preparation.",
+      "dependencies_setup_actions_postconditions": {
+        "setup": "Fresh CloudKit test fixture where needed: in-memory SwiftData schema, isolated unique UserDefaults suite, typed synthetic CKRecords/CKErrors and deterministic local account/statistics data.",
+        "action_postconditions": "A remote-only 1.5 rate applies without prompting when local equals the acknowledged baseline, even after preparation."
+      },
+      "synchronization_timeout_tolerance": {
+        "synchronization": "Await all lifecycle/store/CloudKit adapter operations. No sleep, guessed yield, or unbounded event wait is used.",
+        "timeout_tolerance": "N/A: no elapsed-time assertion or timed condition wait."
+      },
+      "compiler_skip_conditions": "No per-test compiler guard, opt-in flag, or skip applies.",
+      "rules": {
+        "1": "A remote-only 1.5 rate applies without prompting when local equals the acknowledged baseline, even after preparation.",
+        "2": "Await all lifecycle/store/CloudKit adapter operations. No sleep, guessed yield, or unbounded event wait is used.",
+        "3": "N/A: no playback seek/position assertion; elapsed-time checks apply to CloudKit callback deadline behavior and are assessed in rule 7.",
+        "4": "Await all lifecycle/store/CloudKit adapter operations. No sleep, guessed yield, or unbounded event wait is used. All other async work is awaited; callback cancellation/task-local behavior is asserted explicitly.",
+        "5": "State is local to a fresh in-memory persistence fixture and unique UserDefaults suite; value-only tests construct all inputs in the body.",
+        "6": "Deterministic host CloudKit/state-machine test using synthetic CKRecord/CKError values, in-memory SwiftData, and a unique UserDefaults suite.",
+        "7": "No elapsed-time thresholds, retry-to-green or timeout changes.",
+        "8": "Typed operation/cause, state, values, and counts are asserted; deadline failure paths assert operation and cause.",
+        "9": "Individually inspected body and scoped fixture helpers; execution evidence remains separate from inventory parity."
+      },
+      "decision": "keep",
+      "dependencies_and_setup": "Uses synthetic CloudKit data and deterministic local stores; state-machine tests call makeSyncStoreFixture() which creates a fresh in-memory container and unique defaults suite, removed in defer.",
+      "action_postconditions": "A remote-only 1.5 rate applies without prompting when local equals the acknowledged baseline, even after preparation.",
+      "synchronization": "Await all lifecycle/store/CloudKit adapter operations. No sleep, guessed yield, or unbounded event wait is used.",
+      "timeout_tolerance": "N/A: no time tolerance.",
+      "classification": "Deterministic host CloudKit/state-machine test using synthetic CKRecord/CKError values, in-memory SwiftData, and a unique UserDefaults suite.",
+      "compiler_skip": "No per-test compiler guard, opt-in flag, or skip applies.",
+      "reason": "A remote-only 1.5 rate applies without prompting when local equals the acknowledged baseline, even after preparation.",
+      "shared_helper_review": "Inspected makeSyncStoreFixture (in-memory ModelContainer, unique UserDefaults suite, scoped store/account/statistics/configuration dependencies), value builders, and actor spies/checkpoint. CloudKitCancellationProbe.waitForEntry uses an unbounded continuation; both callers are explicitly tracked.",
+      "settingsConflictReview20261028": {
+        "issue": "https://github.com/terminaloutcomes/bleat/issues/484",
+        "base": "483f85e38221a6c59fe5e3f975bbdaffd7729607",
+        "decision": "add deterministic settings baseline regression",
+        "evidence": "Standalone unsigned host gate: 619 passed, one named synchronizable-Keychain exclusion; coverage exported. Focused cloud/persistence: 75 declared tests across two suites. Independent review found no blocker. Earlier stacked results, initial standalone compile failure and mutable-fixture alias failure remain retained separately; no source correctness failure was hidden."
+      }
     }
   ],
   "issue_382": {

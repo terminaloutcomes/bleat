@@ -443,6 +443,7 @@ extension PrivateCloudSyncError {
             .sourceBug
         case .cancelled, .stopping, .disabled, .invalidRecord,
             .accountSelectionChanged, .accountSelectionInProgress,
+            .configurationSelectionChanged,
             .engineUnavailable,
             .unexpected:
             .unknown

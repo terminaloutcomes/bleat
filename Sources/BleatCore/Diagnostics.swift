@@ -277,6 +277,8 @@ public enum DiagnosticFailureCode: String, Codable, Sendable {
         "private_cloud_account_selection_changed"
     case privateCloudAccountSelectionInProgress =
         "private_cloud_account_selection_in_progress"
+    case privateCloudConfigurationSelectionChanged =
+        "private_cloud_configuration_selection_changed"
     case privateCloudStorageInvalidLegacyMetadata =
         "private_cloud_invalid_legacy_metadata"
     case privateCloudStorageInvalidStoredState =
@@ -350,7 +352,7 @@ public struct PrivateCloudDiagnosticDetail: Codable, Equatable, Sendable {
             unexpectedErrorCode = failure.systemError?.code
         case .disabled, .cancelled, .callbackTimedOut, .stopping,
             .invalidRecord, .accountSelectionChanged,
-            .accountSelectionInProgress, .persistenceFailed,
+            .accountSelectionInProgress, .configurationSelectionChanged, .persistenceFailed,
             .nonPrivateDatabase, .engineUnavailable, .none:
             cloudKitCode = nil
             partialFailureCodes = []
@@ -785,6 +787,8 @@ extension PrivateCloudSyncError {
         case .accountSelectionChanged: .privateCloudAccountSelectionChanged
         case .accountSelectionInProgress:
             .privateCloudAccountSelectionInProgress
+        case .configurationSelectionChanged:
+            .privateCloudConfigurationSelectionChanged
         case .storage(let failure):
             switch failure {
             case .invalidLegacyMetadata:

@@ -1428,6 +1428,7 @@ extension PrivateCloudSyncFailure {
         case .invalidRecord: "Invalid iCloud data"
         case .accountSelectionChanged: "iCloud account choice changed"
         case .accountSelectionInProgress: "Saving iCloud account choice"
+        case .configurationSelectionChanged: "iCloud settings choice changed"
         case .storage: "iCloud storage update failed"
         case .segmentFailure: "Listening history needs attention"
         case .persistenceFailed: "Local storage unavailable"
@@ -1453,6 +1454,8 @@ extension PrivateCloudSyncFailure {
             "The selected account configuration is no longer pending. Review the current choices."
         case .accountSelectionInProgress:
             "Wait for the current account choice to finish saving."
+        case .configurationSelectionChanged:
+            "The iCloud settings changed while your choice was being applied. Review the current settings choices."
         case .storage(let failure):
             switch failure {
             case .invalidLegacyMetadata:
@@ -1512,6 +1515,7 @@ extension PrivateCloudSyncFailure {
             "icloud.slash"
         case .callbackTimedOut, .stopping, .invalidRecord,
             .accountSelectionChanged, .accountSelectionInProgress,
+            .configurationSelectionChanged,
             .nonPrivateDatabase, .engineUnavailable,
             .unexpected:
             "exclamationmark.triangle"
@@ -1526,7 +1530,7 @@ extension PrivateCloudSyncFailure {
             .engineUnavailable:
             true
         case .disabled, .stopping, .invalidRecord, .accountSelectionChanged,
-            .accountSelectionInProgress, .nonPrivateDatabase,
+            .accountSelectionInProgress, .configurationSelectionChanged, .nonPrivateDatabase,
             .unexpected:
             false
         }
@@ -1565,6 +1569,7 @@ extension PrivateCloudSyncFailure {
             .sourceBug
         case .cancelled, .stopping, .disabled, .invalidRecord,
             .accountSelectionChanged, .accountSelectionInProgress,
+            .configurationSelectionChanged,
             .engineUnavailable,
             .unexpected:
             .unknown
@@ -7645,6 +7650,8 @@ final class AppModel {
             privateCloudState = .idle
             return nil
         } catch let error {
+            pendingCloudConfigurationConflict =
+                await service.pendingPrivateCloudConfigurationConflict()
             let failure = AppFailure(
                 operation: .privateCloudSync,
                 serviceError: error
