@@ -367,6 +367,7 @@ struct RootView: View {
                             cloudPrompts.deferNotice()
                         }
                         Button("Later", role: .cancel) {
+                            model.deferCloudStorageUpgradeNotice()
                             cloudPrompts.deferNotice()
                         }
                     }
@@ -474,7 +475,7 @@ struct RootView: View {
 
     private var cloudPromptCandidates: CloudPromptPresentation.Requests {
         .init(
-            notice: model.cloudStorageUpgradeNoticePending,
+            notice: model.shouldPresentCloudStorageUpgradeNotice(),
             accounts: !model.cloudAccountSelectionDeferred
                 && !model.pendingCloudServerConfigurationChanges.isEmpty,
             conflict: model.pendingCloudConfigurationConflict != nil,

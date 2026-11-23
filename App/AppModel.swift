@@ -1849,6 +1849,9 @@ final class AppModel {
         .idle
     private(set) var cloudAccountRestoreState: CloudAccountRestoreState = .idle
     private(set) var cloudStorageUpgradeNoticePending = false
+    private var cloudStorageNoticeReminderAfter: Date?
+    static let cloudStorageNoticeReminderKey =
+        "bleat.cloudStorageUpgrade.v4.remindAfter"
     @ObservationIgnored private let cloudStorageNoticeDefaults: UserDefaults
     private(set) var privateCloudSyncAvailable = true
     private(set) var cloudDataDeletionAvailability:
@@ -2073,6 +2076,9 @@ final class AppModel {
         self.resetBookCovers = resetBookCovers
         self.removeBookCovers = removeBookCovers
         self.cloudStorageNoticeDefaults = cloudStorageNoticeDefaults
+        self.cloudStorageNoticeReminderAfter =
+            cloudStorageNoticeDefaults
+            .object(forKey: Self.cloudStorageNoticeReminderKey) as? Date
         cloudStorageUpgradeNoticePending = CloudStorageUpgradeNotice.isPending(
             in: cloudStorageNoticeDefaults)
         self.playbackPositionStore = playbackPositionStore
@@ -7220,10 +7226,28 @@ final class AppModel {
         await task.value
     }
 
+    func shouldPresentCloudStorageUpgradeNotice(
+        now: Date = .now
+    ) -> Bool {
+        cloudStorageUpgradeNoticePending
+            && (cloudStorageNoticeReminderAfter.map { now >= $0 } ?? true)
+    }
+
+    func deferCloudStorageUpgradeNotice(now: Date = .now) {
+        guard cloudStorageUpgradeNoticePending else { return }
+        let remindAfter = now.addingTimeInterval(24 * 60 * 60)
+        cloudStorageNoticeReminderAfter = remindAfter
+        cloudStorageNoticeDefaults.set(
+            remindAfter, forKey: Self.cloudStorageNoticeReminderKey)
+    }
+
     func acknowledgeCloudStorageUpgradeNotice() {
         CloudStorageUpgradeNotice.confirmCanonicalRetirement(
             in: cloudStorageNoticeDefaults)
         cloudStorageUpgradeNoticePending = false
+        cloudStorageNoticeReminderAfter = nil
+        cloudStorageNoticeDefaults.removeObject(
+            forKey: Self.cloudStorageNoticeReminderKey)
     }
 
     func cancelPrivateCloudSynchronization() async {
