@@ -1713,6 +1713,14 @@ struct DiagnosticsView: View {
                 LabeledContent("State", value: model.phase.diagnosticsLabel)
             }
 
+            Section("Listening History") {
+                TimelineView(.periodic(from: .now, by: 60)) { context in
+                    ListeningHistoryUpgradeDiagnosticsRows(
+                        status: model.cloudStorageUpgradeNoticeDiagnostic(
+                            now: context.date))
+                }
+            }
+
             Section("Server") {
                 LabeledContent(
                     "Version",
@@ -1823,6 +1831,38 @@ struct DiagnosticsView: View {
             async let tokenAvailabilityMonitor: Void =
                 model.monitorRemoteTelemetryTokenAvailability()
             _ = await (endpointRefresh, tokenAvailabilityMonitor)
+        }
+    }
+}
+
+private struct ListeningHistoryUpgradeDiagnosticsRows: View {
+    let status: CloudStorageUpgradeNoticeDiagnostic
+
+    private var statusLabel: String {
+        switch status {
+        case .notNeeded: "Not needed"
+        case .confirmed: "Confirmed"
+        case .pending: "Pending"
+        case .snoozed: "Snoozed"
+        case .snoozeExpired: "Pending (snooze expired)"
+        }
+    }
+
+    var body: some View {
+        LabeledContent("Migration Prompt", value: statusLabel)
+        switch status {
+        case .snoozed(let deadline):
+            LabeledContent(
+                "Snoozed Until",
+                value: deadline.formatted(date: .abbreviated, time: .shortened)
+            )
+        case .snoozeExpired(let deadline):
+            LabeledContent(
+                "Snooze Expired",
+                value: deadline.formatted(date: .abbreviated, time: .shortened)
+            )
+        case .notNeeded, .confirmed, .pending:
+            EmptyView()
         }
     }
 }

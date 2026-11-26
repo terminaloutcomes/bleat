@@ -1804,6 +1804,61 @@ final class BleatUITests: XCTestCase {
     }
 
     @MainActor
+    func testCloudStorageNoticeLaterSurvivesForegroundAndRelaunch() {
+        let scenario = "--ui-testing-signed-in"
+        let noticeArgument = "--ui-testing-cloud-storage-notice"
+        let app = launch(
+            scenario: scenario,
+            additionalArguments: [
+                noticeArgument, "--ui-testing-cloud-storage-notice-reset",
+            ])
+        defer {
+            app.terminate()
+            app.launchArguments = [
+                scenario, "--ui-testing-cloud-storage-notice-clear",
+            ]
+            app.launch()
+            app.terminate()
+        }
+        let notice = app.descendants(matching: .any)[
+            "cloudStorageUpgradeNotice"
+        ].firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 5))
+        XCTAssertTrue(notice.buttons["Later"].isHittable)
+        notice.buttons["Later"].tap()
+        XCTAssertTrue(notice.waitForNonExistence(timeout: 5))
+        let settings = tabButton("Settings", in: app)
+        XCUIDevice.shared.press(.home)
+        app.activate()
+        XCTAssertTrue(
+            settings.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        XCTAssertFalse(notice.waitForExistence(timeout: 2))
+
+        app.terminate()
+        app.launchArguments = [scenario, noticeArgument]
+        app.launch()
+        XCTAssertTrue(
+            settings.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        XCTAssertFalse(notice.waitForExistence(timeout: 2))
+        settings.tap()
+        Self.scrollUntilHittable(
+            app: app, identifier: "settings.diagnostics", direction: .up)
+        let diagnostics = app.buttons["settings.diagnostics"]
+        XCTAssertTrue(diagnostics.isEnabled)
+        XCTAssertTrue(diagnostics.isHittable)
+        diagnostics.tap()
+        // LabeledContent exposes the combined title and value to accessibility.
+        let snoozed = app.staticTexts["Migration Prompt, Snoozed"]
+        XCTAssertTrue(
+            snoozed.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        let deadline = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@", "Snoozed Until, ")
+        )
+        XCTAssertEqual(deadline.count, 1)
+        XCTAssertTrue(deadline.element.isHittable)
+    }
+
+    @MainActor
     func testCloudStorageNoticeAcknowledgmentSurvivesForegroundAndRelaunch() {
         assertCloudStorageNoticeAcknowledgmentSurvivesForegroundAndRelaunch(
             legacyAcknowledged: false)

@@ -410,6 +410,14 @@ enum AccountActionStatus: Equatable, Sendable {
     case failed(AppFailure)
 }
 
+enum CloudStorageUpgradeNoticeDiagnostic: Equatable {
+    case notNeeded
+    case confirmed
+    case pending
+    case snoozed(until: Date)
+    case snoozeExpired(at: Date)
+}
+
 enum PrivateCloudState: Equatable, Sendable {
     case disabled
     case idle
@@ -7231,6 +7239,20 @@ final class AppModel {
     ) -> Bool {
         cloudStorageUpgradeNoticePending
             && (cloudStorageNoticeReminderAfter.map { now >= $0 } ?? true)
+    }
+
+    func cloudStorageUpgradeNoticeDiagnostic(
+        now: Date = .now
+    ) -> CloudStorageUpgradeNoticeDiagnostic {
+        guard cloudStorageUpgradeNoticePending else {
+            return CloudStorageUpgradeNotice.hasConfirmedRetirement(
+                in: cloudStorageNoticeDefaults) ? .confirmed : .notNeeded
+        }
+        guard let deadline = cloudStorageNoticeReminderAfter else {
+            return .pending
+        }
+        return shouldPresentCloudStorageUpgradeNotice(now: now)
+            ? .snoozeExpired(at: deadline) : .snoozed(until: deadline)
     }
 
     func deferCloudStorageUpgradeNotice(now: Date = .now) {

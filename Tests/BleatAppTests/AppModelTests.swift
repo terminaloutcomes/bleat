@@ -1457,6 +1457,50 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(prompts.active?.kind, .storageNotice)
     }
 
+    func testInternalCombinedBuildRetainsSnoozeThroughItsDeadline() throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let service = TestAppService(activeAccount: .success(nil))
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let fresh = AppModel(
+            service: service, cloudStorageNoticeDefaults: defaults)
+        XCTAssertEqual(
+            fresh.cloudStorageUpgradeNoticeDiagnostic(now: now), .notNeeded)
+        CloudStorageUpgradeNotice.detectLegacy(in: defaults)
+        let model = AppModel(
+            service: service, cloudStorageNoticeDefaults: defaults)
+        XCTAssertTrue(model.shouldPresentCloudStorageUpgradeNotice(now: now))
+        XCTAssertEqual(
+            model.cloudStorageUpgradeNoticeDiagnostic(now: now), .pending)
+        model.deferCloudStorageUpgradeNotice(now: now)
+        let reopened = AppModel(
+            service: service, cloudStorageNoticeDefaults: defaults)
+        XCTAssertTrue(reopened.cloudStorageUpgradeNoticePending)
+        XCTAssertFalse(
+            reopened.shouldPresentCloudStorageUpgradeNotice(
+                now: now.addingTimeInterval(86_399)))
+        XCTAssertTrue(
+            reopened.shouldPresentCloudStorageUpgradeNotice(
+                now: now.addingTimeInterval(86_400)))
+        let deadline = now.addingTimeInterval(86_400)
+        XCTAssertEqual(
+            reopened.cloudStorageUpgradeNoticeDiagnostic(
+                now: deadline.addingTimeInterval(-1)),
+            .snoozed(until: deadline))
+        XCTAssertEqual(
+            reopened.cloudStorageUpgradeNoticeDiagnostic(now: deadline),
+            .snoozeExpired(at: deadline))
+        reopened.acknowledgeCloudStorageUpgradeNotice()
+        let confirmed = AppModel(
+            service: service, cloudStorageNoticeDefaults: defaults)
+        XCTAssertEqual(
+            confirmed.cloudStorageUpgradeNoticeDiagnostic(now: deadline),
+            .confirmed)
+        XCTAssertNil(
+            defaults.object(forKey: AppModel.cloudStorageNoticeReminderKey))
+    }
+
     func testDeferringCloudStorageNoticePreservesPendingAcknowledgment() throws
     {
         let suite = UUID().uuidString
