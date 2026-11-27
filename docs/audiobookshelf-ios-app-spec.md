@@ -1121,7 +1121,11 @@ Treat play and pause requests as intent, not proof of audible playback. Publish
 playing, and the whole-book position advances. Show `buffering` while waiting
 or stalled, keep Pause available, and report a zero Now Playing rate. If no
 advance occurs for 12 monotonic seconds, rebuild once at the last confirmed
-position. Ten continuous seconds of advancing playback starts a new transient
+position. Each recovery seek must finish within eight seconds and an
+interrupted seek is not a success. If the initial seek fails for streamed
+playback, try a fresh session at the same position. If that seek also fails,
+stop buffering and offer Retry. Late callbacks cannot resume retired players.
+Ten continuous seconds of advancing playback starts a new transient
 stall incident; lost-session and forced-transcode recovery remain one-time for
 the started book.
 

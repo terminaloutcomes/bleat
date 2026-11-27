@@ -12531,6 +12531,186 @@ final class AppModelTests: XCTestCase {
         )
     }
 
+    func testRecoverySeekCompletesOnNativePlayer() async throws {
+        let fixture = try playbackRecoveryFixture(audioSeconds: 8)
+        defer { fixture.cleanUp() }
+        let item = AVPlayerItem(url: fixture.audioURL)
+        let candidate = AVQueuePlayer(items: [item])
+
+        try await PlaybackRecoverySeek().seek(candidate, to: 3)
+
+        XCTAssertEqual(candidate.currentTime().seconds, 3, accuracy: 0.05)
+        XCTAssertEqual(candidate.rate, 0)
+    }
+
+    func testRecoverySeekWithNoCallbacksFallsBackThenOffersRetry() async throws
+    {
+        let fixture = try playbackRecoveryFixture(audioSeconds: 30)
+        defer { fixture.cleanUp() }
+        let account = try fixtureAccount()
+        let service = TestAppService(
+            activeAccount: .success(account),
+            playback: ["first", "replacement"].map { session in
+                .success(
+                    AppPlaybackPreparation(
+                        sessionID: PlaybackSessionID(rawValue: session),
+                        itemID: fixture.detail.id,
+                        title: fixture.detail.title,
+                        duration: 30,
+                        currentTime: 0,
+                        chapters: [],
+                        source: .direct([
+                            AppPlaybackTrack(
+                                url: fixture.audioURL, startOffset: 0,
+                                duration: 30, title: "Track"
+                            )
+                        ])
+                    ))
+            }
+        )
+        let driver = ControlledPlaybackRecoverySeek()
+        let playback = fixture.model(
+            activation: TestAudioSessionActivation(), service: service,
+            recoverySeek: driver.adapter, monotonicNow: { driver.now }
+        )
+
+        await playback.start(detail: fixture.detail, account: account)
+        XCTAssertTrue(playback.isPlaybackRequested)
+        let original = playback.runtimeSnapshotForTesting.playerIdentity
+        driver.now = 13
+        playback.evaluatePlaybackWatchdog()
+        let firstStarted = await waitUntil(timeout: .seconds(2)) {
+            driver.attemptCount == 1 && driver.deadlineCount == 1
+        }
+        XCTAssertTrue(firstStarted)
+        driver.expire(0)
+        let replacementStarted = await waitUntil(timeout: .seconds(2)) {
+            driver.attemptCount == 2 && driver.deadlineCount == 2
+        }
+        XCTAssertTrue(replacementStarted)
+        let opens = await service.playbackOpenRequests()
+        XCTAssertEqual(opens.count, 2)
+        XCTAssertEqual(
+            playback.runtimeSnapshotForTesting.playerIdentity, original)
+
+        driver.expire(1)
+        let failed = await waitUntil(timeout: .seconds(2)) {
+            playback.state == .failed(AppFailure(.recoverPlayback, .timeout))
+        }
+        XCTAssertTrue(failed)
+        XCTAssertFalse(playback.isPlaybackRequested)
+
+        let oldCallbacks = driver.callbacks
+        await Task.detached {
+            for callback in oldCallbacks { callback(true) }
+        }.value
+        XCTAssertFalse(playback.isPlaybackRequested)
+        XCTAssertEqual(
+            playback.runtimeSnapshotForTesting.playerIdentity, original)
+        await playback.stop()
+    }
+
+    func testRecoverySeekPausedDuringReplacementKeepsOriginalPlayer()
+        async throws
+    {
+        let fixture = try playbackRecoveryFixture(audioSeconds: 30)
+        defer { fixture.cleanUp() }
+        let account = try fixtureAccount()
+        let service = TestAppService(
+            activeAccount: .success(account),
+            playback: ["first", "replacement"].map { session in
+                .success(
+                    AppPlaybackPreparation(
+                        sessionID: PlaybackSessionID(rawValue: session),
+                        itemID: fixture.detail.id,
+                        title: fixture.detail.title,
+                        duration: 30,
+                        currentTime: 0,
+                        chapters: [],
+                        source: .direct([
+                            AppPlaybackTrack(
+                                url: fixture.audioURL, startOffset: 0,
+                                duration: 30, title: "Track"
+                            )
+                        ])
+                    ))
+            }
+        )
+        let driver = ControlledPlaybackRecoverySeek()
+        let playback = fixture.model(
+            activation: TestAudioSessionActivation(), service: service,
+            recoverySeek: driver.adapter, monotonicNow: { driver.now }
+        )
+
+        await playback.start(detail: fixture.detail, account: account)
+        let original = playback.runtimeSnapshotForTesting.playerIdentity
+        XCTAssertNotNil(original)
+        driver.now = 13
+        playback.evaluatePlaybackWatchdog()
+        let rebuildStarted = await waitUntil(timeout: .seconds(2)) {
+            driver.attemptCount == 1
+        }
+        XCTAssertTrue(rebuildStarted)
+        let first = try XCTUnwrap(driver.callbacks.first)
+        await Task.detached { first(false) }.value
+        let replacementStarted = await waitUntil(timeout: .seconds(2)) {
+            driver.attemptCount == 2
+        }
+        XCTAssertTrue(replacementStarted)
+        let replacement = try XCTUnwrap(driver.callbacks.last)
+
+        playback.pause()
+        let position = playback.currentTime
+        let retired = await waitUntil(timeout: .seconds(2)) {
+            await service.playbackCloseSessionIDs().contains(
+                PlaybackSessionID(rawValue: "replacement"))
+        }
+        XCTAssertTrue(retired)
+        await Task.detached { replacement(true) }.value
+
+        XCTAssertEqual(playback.state, .paused)
+        XCTAssertFalse(playback.isPlaybackRequested)
+        XCTAssertEqual(playback.currentTime, position)
+        XCTAssertEqual(
+            playback.runtimeSnapshotForTesting.playerIdentity, original)
+        await playback.stop()
+    }
+
+    func testRecoverySeekRejectsInterruptedAndCancelledCallbacks() async throws
+    {
+        let driver = ControlledPlaybackRecoverySeek()
+        let player = AVQueuePlayer()
+        let first = Task { try await driver.adapter.seek(player, to: 3) }
+        let firstStarted = await waitUntil(timeout: .seconds(2)) {
+            driver.attemptCount == 1
+        }
+        XCTAssertTrue(firstStarted)
+        let interrupted = try XCTUnwrap(driver.callbacks.first)
+        await Task.detached { interrupted(false) }.value
+        do {
+            try await first.value
+            XCTFail("An interrupted seek must not succeed")
+        } catch let error as PlaybackRecoverySeekError {
+            XCTAssertEqual(error, .interrupted)
+        }
+        await Task.detached { interrupted(true) }.value
+
+        let second = Task { try await driver.adapter.seek(player, to: 4) }
+        let secondStarted = await waitUntil(timeout: .seconds(2)) {
+            driver.attemptCount == 2
+        }
+        XCTAssertTrue(secondStarted)
+        second.cancel()
+        do {
+            try await second.value
+            XCTFail("Cancellation must resolve without the native callback")
+        } catch {
+            XCTAssertTrue(error is CancellationError)
+        }
+        let late = try XCTUnwrap(driver.callbacks.last)
+        await Task.detached { late(true) }.value
+    }
+
     func testPlaybackRecoveryPolicyBoundsRebuildAndSessionReplacement()
         throws
     {
@@ -31206,6 +31386,33 @@ private final class TestPlaybackQueuePlanning: @unchecked Sendable {
 }
 
 @MainActor
+private final class ControlledPlaybackRecoverySeek {
+    var now: TimeInterval = 0
+    private(set) var callbacks: [PlaybackRecoverySeek.Completion] = []
+    private var deadlines: [AsyncStream<Void>.Continuation] = []
+    var attemptCount: Int { callbacks.count }
+    var deadlineCount: Int { deadlines.count }
+
+    var adapter: PlaybackRecoverySeek {
+        PlaybackRecoverySeek(
+            start: { _, _, callback in self.callbacks.append(callback) },
+            deadline: {
+                let (stream, continuation) = AsyncStream<Void>.makeStream()
+                self.deadlines.append(continuation)
+                for await _ in stream { return }
+                throw CancellationError()
+            }
+        )
+    }
+
+    func expire(_ index: Int) {
+        guard deadlines.indices.contains(index) else { return }
+        deadlines[index].yield(())
+        deadlines[index].finish()
+    }
+}
+
+@MainActor
 private struct PlaybackRecoveryFixture {
     let root: URL
     let defaultsSuite: String
@@ -31233,6 +31440,10 @@ private struct PlaybackRecoveryFixture {
                     wholeBookTime: $1
                 )
             },
+        recoverySeek: PlaybackRecoverySeek = PlaybackRecoverySeek(),
+        monotonicNow: @escaping @MainActor @Sendable () -> TimeInterval = {
+            ProcessInfo.processInfo.systemUptime
+        },
         diagnostics: any DiagnosticRecording = SystemDiagnosticRecorder.shared
     ) -> PlaybackModel {
         PlaybackModel(
@@ -31249,6 +31460,8 @@ private struct PlaybackRecoveryFixture {
                     await activation.activate()
                 }, deactivate: {}),
             queuePlanning: queuePlanning,
+            recoverySeek: recoverySeek,
+            monotonicNow: monotonicNow,
             diagnostics: diagnostics,
             remoteTelemetryTracer: remoteTelemetryTracer
         )

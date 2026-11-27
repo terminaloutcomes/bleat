@@ -168,6 +168,14 @@ public enum DiagnosticFailureCode: String, Codable, Sendable {
     case unknownPlaybackChapter = "unknown_playback_chapter"
     case invalidPlaybackChapterOffset = "invalid_playback_chapter_offset"
     case playbackRecoveryExhausted = "playback_recovery_exhausted"
+    case playbackRecoveryRebuildSeekTimedOut =
+        "playback_recovery_rebuild_seek_timed_out"
+    case playbackRecoveryRebuildSeekInterrupted =
+        "playback_recovery_rebuild_seek_interrupted"
+    case playbackRecoveryReplacementSeekTimedOut =
+        "playback_recovery_replacement_seek_timed_out"
+    case playbackRecoveryReplacementSeekInterrupted =
+        "playback_recovery_replacement_seek_interrupted"
     case progressUnavailable = "progress_unavailable"
     case downloadEntryMissingInode = "download_entry_missing_inode"
     case downloadEntryInvalidTaskIdentity =
