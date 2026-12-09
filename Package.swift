@@ -25,7 +25,7 @@ let package = Package(
     dependencies: [
         .package(
             url: "https://github.com/openid/AppAuth-iOS.git",
-            exact: "3.0.0"
+            exact: "3.1.0"
         ),
         .package(
             url:
@@ -37,7 +37,7 @@ let package = Package(
             exact: "2.6.0"
         ),
         .package(
-            url: "https://github.com/apple/swift-protobuf.git", exact: "1.41.0"),
+            url: "https://github.com/apple/swift-protobuf.git", exact: "1.42.1"),
     ],
     targets: [
         .target(
