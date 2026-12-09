@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Prepare CI environment file
         run: touch .envrc
-      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # c2a87611a18de5b3828c5652fe268e992400cb5c
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # c2a87611a18de5b3828c5652fe268e992400cb5c
         with:
           install: false
       - name: Install zsh
@@ -58,7 +58,7 @@ jobs:
           key: ${{ steps.cache-keys.outputs.build }}-${{ github.sha }}
           restore-keys: |
             ${{ steps.cache-keys.outputs.build }}-
-      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f # 14594264cd68ce8a2345dd349bc3d138a4ef85c8
+      - uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # 14594264cd68ce8a2345dd349bc3d138a4ef85c8
         with:
           ruby-version: "3.4"
           bundler-cache: true
@@ -183,7 +183,7 @@ jobs:
         with:
           components: rustfmt,clippy
           rust-src-dir: bleat-api/
-      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # c2a87611a18de5b3828c5652fe268e992400cb5c
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # c2a87611a18de5b3828c5652fe268e992400cb5c
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # 6323deb102c322ba6fcbdcafc7e3dddab59af2b6
       - name: Install zsh for coverage scripts
         run: sudo apt-get install -y zsh
