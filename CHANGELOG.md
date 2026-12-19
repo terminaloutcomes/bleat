@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026.12.19 - 2026-12-19
+
+### Internal testing
+
+- Keep the last playable position when a seek cannot be completed.
+- Combine the listening-history migration and iCloud export/restore work with the settings conflict fix.
+- Retain the listening-history reminder and playback recovery from the previous internal build.
+- Include the iPad keyboard navigation candidate for testing.
+
 ## 2026.10.14 - 2026-10-14
 
 ### Fixed

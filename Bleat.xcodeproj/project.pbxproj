@@ -134,6 +134,7 @@
 		1A41EF5E9AB70839DE3808AA /* LegacyDiagnosticLogCleanup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegacyDiagnosticLogCleanup.swift; sourceTree = "<group>"; };
 		1EE9DB7EF4154B685FFF0F1A /* BleatAudioSessionBridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BleatAudioSessionBridge.h; sourceTree = "<group>"; };
 		206A45BD40BB291A1CB1579D /* PlaybackAudioSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackAudioSession.swift; sourceTree = "<group>"; };
+		20C432459788CE7B0139BEF8 /* bleat-internal-integration */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "bleat-internal-integration"; path = .; sourceTree = SOURCE_ROOT; };
 		20E018604E57C7CA92589EAC /* ChapterTranscriptionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChapterTranscriptionView.swift; sourceTree = "<group>"; };
 		21B108BB84A124DE00CB28FD /* UIFixtures */ = {isa = PBXFileReference; lastKnownFileType = folder; name = UIFixtures; path = TestSupport/UIFixtures; sourceTree = SOURCE_ROOT; };
 		26A2355D3E7E2E64CDE0B7DF /* AppModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelTests.swift; sourceTree = "<group>"; };
@@ -156,7 +157,6 @@
 		4AB28FFAF4F809D34C370DBA /* RemoteTelemetryConsent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteTelemetryConsent.swift; sourceTree = "<group>"; };
 		4BE4916B6EE971887C380A9E /* Bleat.cloudkit-enabled.app-attest-disabled.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "Bleat.cloudkit-enabled.app-attest-disabled.entitlements"; sourceTree = "<group>"; };
 		4F5F30C2C9227C238F043DB5 /* ReleaseSecretLeakageTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReleaseSecretLeakageTests.swift; sourceTree = "<group>"; };
-		4F72F17F031C453D357EE586 /* bleat */ = {isa = PBXFileReference; lastKnownFileType = folder; name = bleat; path = .; sourceTree = SOURCE_ROOT; };
 		513CE0349DC968676168CEA7 /* AppAttestTelemetryAttester.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppAttestTelemetryAttester.swift; sourceTree = "<group>"; };
 		51560C6F4791593B26D59DAC /* LibraryCategoryContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryCategoryContent.swift; sourceTree = "<group>"; };
 		523CC77B75FB9D37CFCCEFA1 /* BonjourTroubleshooterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BonjourTroubleshooterView.swift; sourceTree = "<group>"; };
@@ -411,7 +411,7 @@
 		F43C2BD821572C0860FA1783 /* Packages */ = {
 			isa = PBXGroup;
 			children = (
-				4F72F17F031C453D357EE586 /* bleat */,
+				20C432459788CE7B0139BEF8 /* bleat-internal-integration */,
 			);
 			name = Packages;
 			sourceTree = "<group>";
@@ -790,7 +790,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "";
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 20261014.0835.34;
+				CURRENT_PROJECT_VERSION = 20261219.1505.39;
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_TESTABILITY = YES;
 				INFOPLIST_FILE = "$(TARGET_TEMP_DIR)/Bleat-Info.plist";
@@ -798,7 +798,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2026.10.14;
+				MARKETING_VERSION = 2026.12.19;
 				PRODUCT_BUNDLE_IDENTIFIER = com.terminaloutcomes.Bleat.MacTestHost;
 				PRODUCT_NAME = Bleat;
 				SDKROOT = auto;
@@ -958,14 +958,14 @@
 				CODE_SIGN_ENTITLEMENTS = "$(BLEAT_CARPLAY_$(BLEAT_EFFECTIVE_CARPLAY_MODE)_ENTITLEMENTS)";
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "App/BleatMac.$(BLEAT_EFFECTIVE_CLOUDKIT_MODE).entitlements";
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 20261014.0835.34;
+				CURRENT_PROJECT_VERSION = 20261219.1505.39;
 				DEAD_CODE_STRIPPING = YES;
 				INFOPLIST_FILE = "$(TARGET_TEMP_DIR)/Bleat-Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2026.10.14;
+				MARKETING_VERSION = 2026.12.19;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID_PREFIX).Bleat";
 				PRODUCT_NAME = Bleat;
 				SDKROOT = auto;
@@ -1032,14 +1032,14 @@
 				CODE_SIGN_ENTITLEMENTS = "$(BLEAT_CARPLAY_$(BLEAT_EFFECTIVE_CARPLAY_MODE)_ENTITLEMENTS)";
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "App/BleatMac.$(BLEAT_EFFECTIVE_CLOUDKIT_MODE).entitlements";
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 20261014.0835.34;
+				CURRENT_PROJECT_VERSION = 20261219.1505.39;
 				DEAD_CODE_STRIPPING = YES;
 				INFOPLIST_FILE = "$(TARGET_TEMP_DIR)/Bleat-Info.plist";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2026.10.14;
+				MARKETING_VERSION = 2026.12.19;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_ID_PREFIX).Bleat";
 				PRODUCT_NAME = Bleat;
 				SDKROOT = auto;
