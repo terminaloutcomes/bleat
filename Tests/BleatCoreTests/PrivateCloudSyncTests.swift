@@ -2077,14 +2077,9 @@ final class PrivateCloudSyncTests {
                     nextCommandAction: .previousChapter)) as CKRecordValue
         let wrongZone = CKRecordZone.ID(
             zoneName: "BleatPrivateData", ownerName: fixture.zoneID.ownerName)
-        let unrelated = CKRecord(
-            recordType: "Configuration",
-            recordID: CKRecord.ID(
-                recordName: record.recordID.recordName, zoneID: wrongZone))
-        unrelated[PrivateCloudSyncStore.payloadKey] =
-            record[PrivateCloudSyncStore.payloadKey]
-        try await fixture.store.applyFetchedRecord(
-            unrelated, persistSystemFields: true)
+        // Seed the same record name in another zone without changing the
+        // acknowledged cloud baseline for the conflict being tested.
+        _ = try await fixture.store.prepareRecords(zoneID: wrongZone)
         let local = makeSnapshot(
             previousCommandAction: .previousChapter,
             nextCommandAction: .nextChapter
@@ -2127,7 +2122,8 @@ final class PrivateCloudSyncTests {
             revision: revision)
         #expect(await relaunched.configurationConflict() == remainingConflict)
         let retry = try #require(
-            try await relaunched.resolveConfigurationConflict(.keepThisDevice))
+            try await relaunched.resolveConfigurationConflict(
+                .keepThisDevice, zoneID: fixture.zoneID))
         let unchangedServer = CKRecord(
             recordType: retry.recordType, recordID: retry.recordID)
         unchangedServer[PrivateCloudSyncStore.payloadKey] =
