@@ -2099,6 +2099,19 @@ final class PlaybackModel {
             await diagnostics.record(
                 .completed(.seek, category: .playback)
             )
+        } catch AppPlaybackBuildError.seekRejected {
+            guard generation == operationGeneration else { return }
+            state = .paused
+            pausedAt = nil
+            if continuation == .resume {
+                state = .ready
+                await play()
+            }
+            updateNowPlaying()
+            updateAutomaticDownloadBandwidth()
+            await diagnostics.record(
+                .failed(.seek, category: .playback, failureCode: .mediaUnavailable)
+            )
         } catch {
             guard generation == operationGeneration else {
                 return
@@ -2304,15 +2317,18 @@ final class PlaybackModel {
             throw AppPlaybackBuildError.missingPreparation
         }
 
-        removeObservers()
-        player?.pause()
-        offsetsByItem = [:]
-
+        let operationGeneration = generation
         let plan = try queuePlanning(preparation, wholeBookTime)
+        if let firstTrack = plan.tracks.first, firstTrack.url.isFileURL,
+            !FileManager.default.isReadableFile(atPath: firstTrack.url.path)
+        {
+            throw AppPlaybackBuildError.seekRejected
+        }
 
+        var offsets: [ObjectIdentifier: Double] = [:]
         let items = plan.tracks.map { track in
             let item = AVPlayerItem(url: track.url)
-            offsetsByItem[ObjectIdentifier(item)] = track.startOffset
+            offsets[ObjectIdentifier(item)] = track.startOffset
             return item
         }
         guard let lastItem = items.last else {
@@ -2325,14 +2341,23 @@ final class PlaybackModel {
         defer {
             if seekingPlayerID == queueID { seekingPlayerID = nil }
         }
+
+        let finished = await seek(queue, to: plan.localTime)
+        guard generation == operationGeneration, !Task.isCancelled else {
+            throw CancellationError()
+        }
+        guard finished, queue.status != .failed,
+            queue.currentItem?.status != .failed
+        else {
+            throw AppPlaybackBuildError.seekRejected
+        }
+
+        removeObservers()
+        player?.pause()
+        offsetsByItem = offsets
         player = queue
         updateTimePitchAlgorithm()
-        installObservers(
-            on: queue,
-            lastItem: lastItem
-        )
-
-        await seek(queue, to: plan.localTime)
+        installObservers(on: queue, lastItem: lastItem)
         lastObservedWholeBookTime = wholeBookTime
     }
 
@@ -4500,14 +4525,14 @@ final class PlaybackModel {
     private func seek(
         _ player: AVPlayer,
         to seconds: Double
-    ) async {
+    ) async -> Bool {
         await withCheckedContinuation { continuation in
             player.seek(
                 to: CMTime(seconds: seconds, preferredTimescale: 600),
                 toleranceBefore: .zero,
                 toleranceAfter: .zero
-            ) { _ in
-                continuation.resume()
+            ) { finished in
+                continuation.resume(returning: finished)
             }
         }
     }
@@ -4516,6 +4541,7 @@ final class PlaybackModel {
 enum AppPlaybackBuildError: Error, Equatable {
     case missingPreparation
     case missingTracks
+    case seekRejected
 }
 
 struct AppPlaybackQueuePlan: Equatable, Sendable {
