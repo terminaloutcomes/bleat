@@ -23095,6 +23095,41 @@ final class AppModelTests: XCTestCase {
         await playback.stop()
     }
 
+    func testRejectedNativeBackwardSeekDoesNotPublishTarget() async throws {
+        let fixture = try playbackRecoveryFixture(audioSeconds: 5)
+        defer { fixture.cleanUp() }
+        let missingAudio = fixture.root.appendingPathComponent("unavailable.caf")
+        let playback = fixture.model(
+            activation: TestAudioSessionActivation(),
+            queuePlanning: { preparation, time in
+                if time == 0.75 {
+                    return AppPlaybackQueuePlan(
+                        tracks: [AppPlaybackTrack(
+                            url: missingAudio, startOffset: 0,
+                            duration: preparation.duration, title: preparation.title
+                        )],
+                        localTime: time
+                    )
+                }
+                return try AppPlaybackQueuePlanner.make(
+                    preparation: preparation, wholeBookTime: time
+                )
+            }
+        )
+        await playback.startDownloaded(
+            detail: fixture.detail,
+            trackURLs: [fixture.audioURL],
+            accountID: fixture.accountID,
+            account: nil
+        )
+        playback.pause()
+        await playback.seek(to: 2)
+        XCTAssertEqual(playback.currentTime, 2, accuracy: 0.01)
+        await playback.seek(to: 0.75)
+        XCTAssertEqual(playback.currentTime, 2, accuracy: 0.01)
+        await playback.stop()
+    }
+
     func testActivePlaybackSeekPreservesPausedIntent() async throws {
         let fixture = try playbackRecoveryFixture()
         defer {
