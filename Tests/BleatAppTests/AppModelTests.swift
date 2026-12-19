@@ -1284,7 +1284,7 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(alert.title, "Cloud storage update")
         XCTAssertEqual(
             alert.message,
-            "Bleat upgrades its local iCloud sync storage automatically and preserves existing listening history. Use Bleat version 2026.10.14 or later on every device. Confirming below dismisses this notice on this device; it does not rewrite history."
+            "Update every device to Bleat 2026.10.27 or later before confirming. Bleat will combine compatible older listening records into continuous segments, retain measured listening totals and meaningful playback boundaries, and remove original records only after iCloud confirms their replacements. Small timer checkpoints are not retained. Custom resets that cut a combined segment require a wider range. Confirmation enables this conversion and cleanup on this device."
         )
         let queue = SignedInAlertQueue()
         queue.reconcile([
@@ -1304,7 +1304,10 @@ final class AppModelTests: XCTestCase {
         let cloudRequests =
             await service.privateCloudSynchronizationRequestCount()
         XCTAssertEqual(
-            cloudRequests, 0, "Confirmation must not initiate a cloud rewrite")
+            cloudRequests, 0,
+            "Confirmation enables conversion on the next synchronization")
+        XCTAssertTrue(
+            CloudStorageUpgradeNotice.hasConfirmedRetirement(in: defaults))
     }
 
     func
@@ -1452,6 +1455,50 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(prompts.dismissing?.id, replacement.id)
         prompts.didDismiss(replacement)
         XCTAssertEqual(prompts.active?.kind, .storageNotice)
+    }
+
+    func testInternalCombinedBuildRetainsSnoozeThroughItsDeadline() throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let service = TestAppService(activeAccount: .success(nil))
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let fresh = AppModel(
+            service: service, cloudStorageNoticeDefaults: defaults)
+        XCTAssertEqual(
+            fresh.cloudStorageUpgradeNoticeDiagnostic(now: now), .notNeeded)
+        CloudStorageUpgradeNotice.detectLegacy(in: defaults)
+        let model = AppModel(
+            service: service, cloudStorageNoticeDefaults: defaults)
+        XCTAssertTrue(model.shouldPresentCloudStorageUpgradeNotice(now: now))
+        XCTAssertEqual(
+            model.cloudStorageUpgradeNoticeDiagnostic(now: now), .pending)
+        model.deferCloudStorageUpgradeNotice(now: now)
+        let reopened = AppModel(
+            service: service, cloudStorageNoticeDefaults: defaults)
+        XCTAssertTrue(reopened.cloudStorageUpgradeNoticePending)
+        XCTAssertFalse(
+            reopened.shouldPresentCloudStorageUpgradeNotice(
+                now: now.addingTimeInterval(86_399)))
+        XCTAssertTrue(
+            reopened.shouldPresentCloudStorageUpgradeNotice(
+                now: now.addingTimeInterval(86_400)))
+        let deadline = now.addingTimeInterval(86_400)
+        XCTAssertEqual(
+            reopened.cloudStorageUpgradeNoticeDiagnostic(
+                now: deadline.addingTimeInterval(-1)),
+            .snoozed(until: deadline))
+        XCTAssertEqual(
+            reopened.cloudStorageUpgradeNoticeDiagnostic(now: deadline),
+            .snoozeExpired(at: deadline))
+        reopened.acknowledgeCloudStorageUpgradeNotice()
+        let confirmed = AppModel(
+            service: service, cloudStorageNoticeDefaults: defaults)
+        XCTAssertEqual(
+            confirmed.cloudStorageUpgradeNoticeDiagnostic(now: deadline),
+            .confirmed)
+        XCTAssertNil(
+            defaults.object(forKey: AppModel.cloudStorageNoticeReminderKey))
     }
 
     func testDeferringCloudStorageNoticePreservesPendingAcknowledgment() throws
@@ -12484,6 +12531,186 @@ final class AppModelTests: XCTestCase {
         )
     }
 
+    func testRecoverySeekCompletesOnNativePlayer() async throws {
+        let fixture = try playbackRecoveryFixture(audioSeconds: 8)
+        defer { fixture.cleanUp() }
+        let item = AVPlayerItem(url: fixture.audioURL)
+        let candidate = AVQueuePlayer(items: [item])
+
+        try await PlaybackRecoverySeek().seek(candidate, to: 3)
+
+        XCTAssertEqual(candidate.currentTime().seconds, 3, accuracy: 0.05)
+        XCTAssertEqual(candidate.rate, 0)
+    }
+
+    func testRecoverySeekWithNoCallbacksFallsBackThenOffersRetry() async throws
+    {
+        let fixture = try playbackRecoveryFixture(audioSeconds: 30)
+        defer { fixture.cleanUp() }
+        let account = try fixtureAccount()
+        let service = TestAppService(
+            activeAccount: .success(account),
+            playback: ["first", "replacement"].map { session in
+                .success(
+                    AppPlaybackPreparation(
+                        sessionID: PlaybackSessionID(rawValue: session),
+                        itemID: fixture.detail.id,
+                        title: fixture.detail.title,
+                        duration: 30,
+                        currentTime: 0,
+                        chapters: [],
+                        source: .direct([
+                            AppPlaybackTrack(
+                                url: fixture.audioURL, startOffset: 0,
+                                duration: 30, title: "Track"
+                            )
+                        ])
+                    ))
+            }
+        )
+        let driver = ControlledPlaybackRecoverySeek()
+        let playback = fixture.model(
+            activation: TestAudioSessionActivation(), service: service,
+            recoverySeek: driver.adapter, monotonicNow: { driver.now }
+        )
+
+        await playback.start(detail: fixture.detail, account: account)
+        XCTAssertTrue(playback.isPlaybackRequested)
+        let original = playback.runtimeSnapshotForTesting.playerIdentity
+        driver.now = 13
+        playback.evaluatePlaybackWatchdog()
+        let firstStarted = await waitUntil(timeout: .seconds(2)) {
+            driver.attemptCount == 1 && driver.deadlineCount == 1
+        }
+        XCTAssertTrue(firstStarted)
+        driver.expire(0)
+        let replacementStarted = await waitUntil(timeout: .seconds(2)) {
+            driver.attemptCount == 2 && driver.deadlineCount == 2
+        }
+        XCTAssertTrue(replacementStarted)
+        let opens = await service.playbackOpenRequests()
+        XCTAssertEqual(opens.count, 2)
+        XCTAssertEqual(
+            playback.runtimeSnapshotForTesting.playerIdentity, original)
+
+        driver.expire(1)
+        let failed = await waitUntil(timeout: .seconds(2)) {
+            playback.state == .failed(AppFailure(.recoverPlayback, .timeout))
+        }
+        XCTAssertTrue(failed)
+        XCTAssertFalse(playback.isPlaybackRequested)
+
+        let oldCallbacks = driver.callbacks
+        await Task.detached {
+            for callback in oldCallbacks { callback(true) }
+        }.value
+        XCTAssertFalse(playback.isPlaybackRequested)
+        XCTAssertEqual(
+            playback.runtimeSnapshotForTesting.playerIdentity, original)
+        await playback.stop()
+    }
+
+    func testRecoverySeekPausedDuringReplacementKeepsOriginalPlayer()
+        async throws
+    {
+        let fixture = try playbackRecoveryFixture(audioSeconds: 30)
+        defer { fixture.cleanUp() }
+        let account = try fixtureAccount()
+        let service = TestAppService(
+            activeAccount: .success(account),
+            playback: ["first", "replacement"].map { session in
+                .success(
+                    AppPlaybackPreparation(
+                        sessionID: PlaybackSessionID(rawValue: session),
+                        itemID: fixture.detail.id,
+                        title: fixture.detail.title,
+                        duration: 30,
+                        currentTime: 0,
+                        chapters: [],
+                        source: .direct([
+                            AppPlaybackTrack(
+                                url: fixture.audioURL, startOffset: 0,
+                                duration: 30, title: "Track"
+                            )
+                        ])
+                    ))
+            }
+        )
+        let driver = ControlledPlaybackRecoverySeek()
+        let playback = fixture.model(
+            activation: TestAudioSessionActivation(), service: service,
+            recoverySeek: driver.adapter, monotonicNow: { driver.now }
+        )
+
+        await playback.start(detail: fixture.detail, account: account)
+        let original = playback.runtimeSnapshotForTesting.playerIdentity
+        XCTAssertNotNil(original)
+        driver.now = 13
+        playback.evaluatePlaybackWatchdog()
+        let rebuildStarted = await waitUntil(timeout: .seconds(2)) {
+            driver.attemptCount == 1
+        }
+        XCTAssertTrue(rebuildStarted)
+        let first = try XCTUnwrap(driver.callbacks.first)
+        await Task.detached { first(false) }.value
+        let replacementStarted = await waitUntil(timeout: .seconds(2)) {
+            driver.attemptCount == 2
+        }
+        XCTAssertTrue(replacementStarted)
+        let replacement = try XCTUnwrap(driver.callbacks.last)
+
+        playback.pause()
+        let position = playback.currentTime
+        let retired = await waitUntil(timeout: .seconds(2)) {
+            await service.playbackCloseSessionIDs().contains(
+                PlaybackSessionID(rawValue: "replacement"))
+        }
+        XCTAssertTrue(retired)
+        await Task.detached { replacement(true) }.value
+
+        XCTAssertEqual(playback.state, .paused)
+        XCTAssertFalse(playback.isPlaybackRequested)
+        XCTAssertEqual(playback.currentTime, position)
+        XCTAssertEqual(
+            playback.runtimeSnapshotForTesting.playerIdentity, original)
+        await playback.stop()
+    }
+
+    func testRecoverySeekRejectsInterruptedAndCancelledCallbacks() async throws
+    {
+        let driver = ControlledPlaybackRecoverySeek()
+        let player = AVQueuePlayer()
+        let first = Task { try await driver.adapter.seek(player, to: 3) }
+        let firstStarted = await waitUntil(timeout: .seconds(2)) {
+            driver.attemptCount == 1
+        }
+        XCTAssertTrue(firstStarted)
+        let interrupted = try XCTUnwrap(driver.callbacks.first)
+        await Task.detached { interrupted(false) }.value
+        do {
+            try await first.value
+            XCTFail("An interrupted seek must not succeed")
+        } catch let error as PlaybackRecoverySeekError {
+            XCTAssertEqual(error, .interrupted)
+        }
+        await Task.detached { interrupted(true) }.value
+
+        let second = Task { try await driver.adapter.seek(player, to: 4) }
+        let secondStarted = await waitUntil(timeout: .seconds(2)) {
+            driver.attemptCount == 2
+        }
+        XCTAssertTrue(secondStarted)
+        second.cancel()
+        do {
+            try await second.value
+            XCTFail("Cancellation must resolve without the native callback")
+        } catch {
+            XCTAssertTrue(error is CancellationError)
+        }
+        let late = try XCTUnwrap(driver.callbacks.last)
+        await Task.detached { late(true) }.value
+    }
+
     func testPlaybackRecoveryPolicyBoundsRebuildAndSessionReplacement()
         throws
     {
@@ -15265,6 +15492,22 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(model.privateCloudState, .idle)
     }
 
+    func testAccountMigrationRetainsSegmentFailureAndDiagnosticStage() {
+        let cause = ListeningSegmentFailure(.resolution, .sourceConflict)
+        let failure = AppFailure(
+            operation: .appStart,
+            serviceError: .accountStore(.segmentFailure(cause)))
+        XCTAssertEqual(failure.operation, .appStart)
+        XCTAssertEqual(failure.cause, .statistics(.segmentFailure(cause)))
+        XCTAssertEqual(failure.listeningSegmentFailure, cause)
+        let event = DiagnosticEvent.failed(
+            .appStart, category: .app,
+            failureCode: failure.diagnosticFailureCode,
+            listeningSegmentFailure: failure.listeningSegmentFailure)
+        XCTAssertTrue(
+            event.text.contains("listening_segment.resolution.sourceConflict"))
+    }
+
     func testCloudKitFailureIsNotPresentedAsAudiobookshelfOutage() async {
         let failure = PrivateCloudSyncFailure(
             operation: .synchronize,
@@ -17296,6 +17539,41 @@ final class AppModelTests: XCTestCase {
         XCTAssertFalse(acceptedEmptyPassword)
     }
 
+    func testChangedCloudSettingsChoiceRetainsNewerPromptAndTypedFailure()
+        async throws
+    {
+        let local = cloudConfigurationSnapshot(
+            previousCommandAction: .previousChapter,
+            nextCommandAction: .nextChapter)
+        let cloud = cloudConfigurationSnapshot(
+            previousCommandAction: .nextChapter,
+            nextCommandAction: .previousChapter)
+        let original = CloudConfigurationConflict(local: local, iCloud: cloud)
+        let newer = CloudConfigurationConflict(local: cloud, iCloud: local)
+        let service = TestAppService(
+            activeAccount: .success(nil),
+            privateCloudConfigurationConflict: original)
+        let model = AppModel(service: service)
+        await model.start()
+        let queued = await waitUntil(timeout: .seconds(2)) {
+            model.pendingCloudConfigurationConflict == original
+        }
+        XCTAssertTrue(queued)
+        let underlying = AppServiceError.privateCloud(
+            PrivateCloudSyncFailure(
+                operation: .acceptCloudConfiguration,
+                cause: .configurationSelectionChanged))
+        await service.stageCloudSettingsResolutionFailure(
+            underlying, newerConflict: newer)
+        let failure = await model.resolveCloudConfigurationConflict(.useICloud)
+        let expected = AppFailure(
+            operation: .privateCloudSync, serviceError: underlying)
+        XCTAssertEqual(failure, expected)
+        XCTAssertEqual(model.pendingCloudConfigurationConflict, newer)
+        XCTAssertEqual(model.privateCloudState, .failed(expected))
+        XCTAssertEqual(expected.title, "iCloud settings choice changed")
+    }
+
     func testCloudConfigurationConflictWaitsForExplicitResolution()
         async throws
     {
@@ -17367,25 +17645,57 @@ final class AppModelTests: XCTestCase {
     func testClearCloudKitDataPreservesTypedDeletionFailureAndLeavesSyncOff()
         async
     {
-        let failure = PrivateCloudSyncFailure(
-            operation: .deleteCloudData,
-            cause: .cloudKit(CloudKitFailure(CKError(.networkFailure)))
-        )
-        let service = TestAppService(
-            activeAccount: .success(nil),
-            privateCloudSyncSetting: .failure(.privateCloud(failure))
-        )
-        let model = AppModel(service: service)
+        for didDisable in [false, true] {
+            let failure = PrivateCloudSyncFailure(
+                operation: .deleteCloudData,
+                cause: didDisable
+                    ? .cloudKit(CloudKitFailure(CKError(.networkFailure)))
+                    : .stopping
+            )
+            let service = TestAppService(
+                activeAccount: .success(nil),
+                privateCloudSyncSetting: .failure(.privateCloud(failure)),
+                privateCloudSyncSettingDisablesBeforeFailure: didDisable
+            )
+            let model = AppModel(service: service)
 
-        await model.clearPrivateCloudData()
+            await model.clearPrivateCloudData()
 
-        let expected = AppFailure(
-            operation: .privateCloudSync,
-            serviceError: .privateCloud(failure)
-        )
-        XCTAssertEqual(model.privateCloudDataClearState, .failed(expected))
-        XCTAssertEqual(model.privateCloudState, .failed(expected))
-        XCTAssertFalse(model.privateCloudSyncEnabled)
+            let expected = AppFailure(
+                operation: .privateCloudSync,
+                serviceError: .privateCloud(failure)
+            )
+            XCTAssertEqual(model.privateCloudDataClearState, .failed(expected))
+            XCTAssertEqual(model.privateCloudState, .failed(expected))
+            XCTAssertEqual(model.privateCloudSyncEnabled, !didDisable)
+        }
+    }
+
+    func testRestoredOrPendingCloudDataBlocksDeleteButAllowsPlainOptOut()
+        async
+    {
+        for status: AppCloudDataDeletionAvailability in [
+            .restoredGeneration, .restorePending,
+        ] {
+            let service = TestAppService(
+                activeAccount: .success(nil),
+                cloudDataDeletionAvailability: status)
+            let model = AppModel(service: service)
+            await model.start()
+            XCTAssertEqual(model.cloudDataDeletionAvailability, status)
+
+            await model.clearPrivateCloudData()
+            await model.setPrivateCloudSyncEnabled(false, deleteCloudData: true)
+            let afterBlocked = await service.privateCloudSyncSettingRequests()
+            XCTAssertTrue(afterBlocked.isEmpty)
+            XCTAssertTrue(model.privateCloudSyncEnabled)
+
+            await model.setPrivateCloudSyncEnabled(false)
+            let afterOptOut = await service.privateCloudSyncSettingRequests()
+            XCTAssertEqual(afterOptOut.count, 1)
+            XCTAssertEqual(afterOptOut.first?.deleteCloudData, false)
+            XCTAssertFalse(model.privateCloudSyncEnabled)
+        }
     }
 
     func testDisablingCloudSyncClearsPendingServerConfigurationChange()
@@ -23092,6 +23402,41 @@ final class AppModelTests: XCTestCase {
         await startup.assertNativePlayRequested()
         XCTAssertEqual(playback.currentAudioFileIndex, 1)
         XCTAssertNil(playback.positionConflict)
+        await playback.stop()
+    }
+
+    func testRejectedNativeBackwardSeekDoesNotPublishTarget() async throws {
+        let fixture = try playbackRecoveryFixture(audioSeconds: 5)
+        defer { fixture.cleanUp() }
+        let missingAudio = fixture.root.appendingPathComponent("unavailable.caf")
+        let playback = fixture.model(
+            activation: TestAudioSessionActivation(),
+            queuePlanning: { preparation, time in
+                if time == 0.75 {
+                    return AppPlaybackQueuePlan(
+                        tracks: [AppPlaybackTrack(
+                            url: missingAudio, startOffset: 0,
+                            duration: preparation.duration, title: preparation.title
+                        )],
+                        localTime: time
+                    )
+                }
+                return try AppPlaybackQueuePlanner.make(
+                    preparation: preparation, wholeBookTime: time
+                )
+            }
+        )
+        await playback.startDownloaded(
+            detail: fixture.detail,
+            trackURLs: [fixture.audioURL],
+            accountID: fixture.accountID,
+            account: nil
+        )
+        playback.pause()
+        await playback.seek(to: 2)
+        XCTAssertEqual(playback.currentTime, 2, accuracy: 0.01)
+        await playback.seek(to: 0.75)
+        XCTAssertEqual(playback.currentTime, 2, accuracy: 0.01)
         await playback.stop()
     }
 
@@ -31041,6 +31386,33 @@ private final class TestPlaybackQueuePlanning: @unchecked Sendable {
 }
 
 @MainActor
+private final class ControlledPlaybackRecoverySeek {
+    var now: TimeInterval = 0
+    private(set) var callbacks: [PlaybackRecoverySeek.Completion] = []
+    private var deadlines: [AsyncStream<Void>.Continuation] = []
+    var attemptCount: Int { callbacks.count }
+    var deadlineCount: Int { deadlines.count }
+
+    var adapter: PlaybackRecoverySeek {
+        PlaybackRecoverySeek(
+            start: { _, _, callback in self.callbacks.append(callback) },
+            deadline: {
+                let (stream, continuation) = AsyncStream<Void>.makeStream()
+                self.deadlines.append(continuation)
+                for await _ in stream { return }
+                throw CancellationError()
+            }
+        )
+    }
+
+    func expire(_ index: Int) {
+        guard deadlines.indices.contains(index) else { return }
+        deadlines[index].yield(())
+        deadlines[index].finish()
+    }
+}
+
+@MainActor
 private struct PlaybackRecoveryFixture {
     let root: URL
     let defaultsSuite: String
@@ -31068,6 +31440,10 @@ private struct PlaybackRecoveryFixture {
                     wholeBookTime: $1
                 )
             },
+        recoverySeek: PlaybackRecoverySeek = PlaybackRecoverySeek(),
+        monotonicNow: @escaping @MainActor @Sendable () -> TimeInterval = {
+            ProcessInfo.processInfo.systemUptime
+        },
         diagnostics: any DiagnosticRecording = SystemDiagnosticRecorder.shared
     ) -> PlaybackModel {
         PlaybackModel(
@@ -31084,6 +31460,8 @@ private struct PlaybackRecoveryFixture {
                     await activation.activate()
                 }, deactivate: {}),
             queuePlanning: queuePlanning,
+            recoverySeek: recoverySeek,
+            monotonicNow: monotonicNow,
             diagnostics: diagnostics,
             remoteTelemetryTracer: remoteTelemetryTracer
         )
@@ -31495,6 +31873,9 @@ private actor TestAppService: AppServicing {
     private let artworkAccountIDsResult: Result<[AccountID], AppServiceError>?
     private var localDataResetResult: Result<Void, AppServiceError>
     private var privateCloudSyncSettingResult: Result<Void, AppServiceError>
+    private let privateCloudSyncSettingDisablesBeforeFailure: Bool
+    private let configuredCloudDataDeletionAvailability:
+        AppCloudDataDeletionAvailability
     private let loginGate: AsyncGate?
     private let accountUpdateGate: AsyncGate?
     private let removeGate: AsyncGate?
@@ -31552,6 +31933,7 @@ private actor TestAppService: AppServicing {
     private let cloudAuthenticationResult:
         Result<ServerAccount?, AppServiceError>
     private var privateCloudConfigurationConflict: CloudConfigurationConflict?
+    private var cloudSettingsResolutionFailure: AppServiceError?
     private let configuredEndpointDiagnostics: AppEndpointDiagnostics?
     private var endpointDiagnosticsContinuations:
         [UUID:
@@ -31759,6 +32141,9 @@ private actor TestAppService: AppServicing {
         localDataReset: Result<Void, AppServiceError> = .success(()),
         privateCloudSyncSetting:
             Result<Void, AppServiceError> = .success(()),
+        privateCloudSyncSettingDisablesBeforeFailure: Bool = false,
+        cloudDataDeletionAvailability:
+            AppCloudDataDeletionAvailability = .available,
         loginGate: AsyncGate? = nil,
         accountUpdateGate: AsyncGate? = nil,
         removeGate: AsyncGate? = nil,
@@ -31851,6 +32236,9 @@ private actor TestAppService: AppServicing {
         artworkAccountIDsResult = artworkAccountIDs
         localDataResetResult = localDataReset
         privateCloudSyncSettingResult = privateCloudSyncSetting
+        self.privateCloudSyncSettingDisablesBeforeFailure =
+            privateCloudSyncSettingDisablesBeforeFailure
+        configuredCloudDataDeletionAvailability = cloudDataDeletionAvailability
         self.loginGate = loginGate
         self.accountUpdateGate = accountUpdateGate
         self.removeGate = removeGate
@@ -31911,6 +32299,13 @@ private actor TestAppService: AppServicing {
 
     func isPrivateCloudSyncEnabled() async -> Bool {
         privateCloudSyncEnabled
+    }
+
+    func privateCloudDataDeletionAvailability() async
+        -> AppCloudDataDeletionAvailability
+    {
+        privateCloudSyncAvailable
+            ? configuredCloudDataDeletionAvailability : .unavailable
     }
 
     func cachedChapterTranscripts(
@@ -32186,6 +32581,9 @@ private actor TestAppService: AppServicing {
         recordedPrivateCloudSyncSettingRequests.append(
             (enabled, deleteCloudData)
         )
+        if privateCloudSyncSettingDisablesBeforeFailure {
+            privateCloudSyncEnabled = false
+        }
         try value(from: privateCloudSyncSettingResult)
         privateCloudSyncEnabled = enabled
     }
@@ -32210,7 +32608,17 @@ private actor TestAppService: AppServicing {
         _ resolution: CloudConfigurationConflictResolution
     ) async throws(AppServiceError) {
         recordedCloudConfigurationResolutions.append(resolution)
+        if let cloudSettingsResolutionFailure {
+            throw cloudSettingsResolutionFailure
+        }
         privateCloudConfigurationConflict = nil
+    }
+
+    func stageCloudSettingsResolutionFailure(
+        _ failure: AppServiceError, newerConflict: CloudConfigurationConflict
+    ) {
+        cloudSettingsResolutionFailure = failure
+        privateCloudConfigurationConflict = newerConflict
     }
 
     func privateCloudCancellationRequestCount() -> Int {

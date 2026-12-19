@@ -206,6 +206,101 @@ enum PlaybackWatchdogDecision: Equatable, Sendable {
     }
 }
 
+enum PlaybackRecoverySeekError: Error, Equatable, Sendable {
+    case timedOut
+    case interrupted
+
+    func diagnosticCode(replacementSession: Bool) -> DiagnosticFailureCode {
+        switch (self, replacementSession) {
+        case (.timedOut, false): .playbackRecoveryRebuildSeekTimedOut
+        case (.interrupted, false): .playbackRecoveryRebuildSeekInterrupted
+        case (.timedOut, true): .playbackRecoveryReplacementSeekTimedOut
+        case (.interrupted, true): .playbackRecoveryReplacementSeekInterrupted
+        }
+    }
+}
+
+@MainActor
+struct PlaybackRecoverySeek {
+    typealias Completion = @Sendable (Bool) -> Void
+    typealias Start =
+        @MainActor @Sendable (AVPlayer, Double, @escaping Completion) -> Void
+
+    private let start: Start
+    private let deadline: @MainActor @Sendable () async throws -> Void
+
+    init(
+        start: @escaping Start = { player, seconds, completion in
+            player.seek(
+                to: CMTime(seconds: seconds, preferredTimescale: 600),
+                toleranceBefore: .zero,
+                toleranceAfter: .zero,
+                completionHandler: completion
+            )
+        },
+        deadline: @escaping @MainActor @Sendable () async throws -> Void = {
+            try await Task.sleep(for: .seconds(8))
+        }
+    ) {
+        self.start = start
+        self.deadline = deadline
+    }
+
+    func seek(_ player: AVPlayer, to seconds: Double) async throws {
+        let gate = CompletionGate()
+        // Cancellation and timeout settle the bridge itself. Racing an
+        // unchecked native callback in a task group would still await it.
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation {
+                (continuation: CheckedContinuation<Void, any Error>) in
+                guard !Task.isCancelled else {
+                    continuation.resume(throwing: CancellationError())
+                    return
+                }
+                gate.continuation = continuation
+                gate.timer = Task { @MainActor [weak gate, deadline] in
+                    do {
+                        try await deadline()
+                    } catch {
+                        return
+                    }
+                    gate?.resolve(.failure(PlaybackRecoverySeekError.timedOut))
+                }
+                let completion: Completion = { [weak gate] finished in
+                    Task { @MainActor in
+                        if finished {
+                            gate?.resolve(.success(()))
+                        } else {
+                            gate?.resolve(
+                                .failure(PlaybackRecoverySeekError.interrupted))
+                        }
+                    }
+                }
+                start(player, seconds, completion)
+            }
+        } onCancel: {
+            Task { @MainActor in
+                gate.resolve(.failure(CancellationError()))
+            }
+        }
+        try Task.checkCancellation()
+    }
+
+    @MainActor
+    private final class CompletionGate {
+        var continuation: CheckedContinuation<Void, any Error>?
+        var timer: Task<Void, Never>?
+
+        func resolve(_ result: Result<Void, any Error>) {
+            guard let continuation else { return }
+            self.continuation = nil
+            timer?.cancel()
+            timer = nil
+            continuation.resume(with: result)
+        }
+    }
+}
+
 enum PlaybackRecoveryFault: Equatable, Sendable {
     case decoderFailure
     case missingSession
@@ -424,6 +519,7 @@ final class PlaybackModel {
             AppPlaybackPreparation,
             Double
         ) throws -> AppPlaybackQueuePlan
+    private let recoverySeek: PlaybackRecoverySeek
     private var generation: UInt64 = 0
     private var isAccountSwitchShutdownInProgress = false
     private var player: AVQueuePlayer?
@@ -760,6 +856,7 @@ final class PlaybackModel {
                     wholeBookTime: $1
                 )
             },
+        recoverySeek: PlaybackRecoverySeek = PlaybackRecoverySeek(),
         monotonicNow:
             @escaping @MainActor @Sendable () -> TimeInterval = {
                 ProcessInfo.processInfo.systemUptime
@@ -795,6 +892,7 @@ final class PlaybackModel {
         self.nowPlayingCoordinator = nowPlayingCoordinator
         self.audioSession = audioSession
         self.queuePlanning = queuePlanning
+        self.recoverySeek = recoverySeek
         self.monotonicNow = monotonicNow
         rate = preferencesStore.playbackRate()
         resumeRewind = preferencesStore.resumeRewind()
@@ -2099,6 +2197,19 @@ final class PlaybackModel {
             await diagnostics.record(
                 .completed(.seek, category: .playback)
             )
+        } catch AppPlaybackBuildError.seekRejected {
+            guard generation == operationGeneration else { return }
+            state = .paused
+            pausedAt = nil
+            if continuation == .resume {
+                state = .ready
+                await play()
+            }
+            updateNowPlaying()
+            updateAutomaticDownloadBandwidth()
+            await diagnostics.record(
+                .failed(.seek, category: .playback, failureCode: .mediaUnavailable)
+            )
         } catch {
             guard generation == operationGeneration else {
                 return
@@ -2298,21 +2409,26 @@ final class PlaybackModel {
     }
 
     private func rebuildQueue(
-        at wholeBookTime: Double
+        at wholeBookTime: Double,
+        recoveringPlayback: Bool = false,
+        replacement: AppPlaybackPreparation? = nil
     ) async throws {
-        guard let preparation else {
+        guard let source = replacement ?? preparation else {
             throw AppPlaybackBuildError.missingPreparation
         }
 
-        removeObservers()
-        player?.pause()
-        offsetsByItem = [:]
+        let operationGeneration = generation
+        let plan = try queuePlanning(source, wholeBookTime)
+        if let firstTrack = plan.tracks.first, firstTrack.url.isFileURL,
+            !FileManager.default.isReadableFile(atPath: firstTrack.url.path)
+        {
+            throw AppPlaybackBuildError.seekRejected
+        }
 
-        let plan = try queuePlanning(preparation, wholeBookTime)
-
+        var offsets: [ObjectIdentifier: Double] = [:]
         let items = plan.tracks.map { track in
             let item = AVPlayerItem(url: track.url)
-            offsetsByItem[ObjectIdentifier(item)] = track.startOffset
+            offsets[ObjectIdentifier(item)] = track.startOffset
             return item
         }
         guard let lastItem = items.last else {
@@ -2325,14 +2441,39 @@ final class PlaybackModel {
         defer {
             if seekingPlayerID == queueID { seekingPlayerID = nil }
         }
+        player?.pause()
+
+        if recoveringPlayback {
+            // Do not publish the candidate queue until it successfully seeks.
+            // Pause or a book switch must leave playback ownership unchanged.
+            let seekGeneration = generation
+            do {
+                try await recoverySeek.seek(queue, to: plan.localTime)
+            } catch {
+                queue.currentItem?.cancelPendingSeeks()
+                throw error
+            }
+            guard generation == seekGeneration, isPlaybackRequested else {
+                throw CancellationError()
+            }
+        } else {
+            let finished = await seek(queue, to: plan.localTime)
+            guard generation == operationGeneration, !Task.isCancelled else {
+                throw CancellationError()
+            }
+            guard finished, queue.status != .failed,
+                queue.currentItem?.status != .failed
+            else {
+                throw AppPlaybackBuildError.seekRejected
+            }
+
+        }
+
+        removeObservers()
+        offsetsByItem = offsets
         player = queue
         updateTimePitchAlgorithm()
-        installObservers(
-            on: queue,
-            lastItem: lastItem
-        )
-
-        await seek(queue, to: plan.localTime)
+        installObservers(on: queue, lastItem: lastItem)
         lastObservedWholeBookTime = wholeBookTime
     }
 
@@ -2986,7 +3127,7 @@ final class PlaybackModel {
         playbackWatchdogTask = nil
     }
 
-    private func evaluatePlaybackWatchdog() {
+    func evaluatePlaybackWatchdog() {
         guard playbackRecoveryTask == nil else {
             return
         }
@@ -3070,7 +3211,8 @@ final class PlaybackModel {
         switch action {
         case .rebuildCurrentSource:
             do {
-                try await rebuildQueue(at: recoveryTime)
+                try await rebuildQueue(
+                    at: recoveryTime, recoveringPlayback: true)
                 guard generation == operationGeneration,
                     !Task.isCancelled,
                     isPlaybackRequested
@@ -3085,6 +3227,13 @@ final class PlaybackModel {
                     !Task.isCancelled
                 else {
                     return
+                }
+                if let seekError = error as? PlaybackRecoverySeekError {
+                    record(
+                        .failed(
+                            .recoverPlayback, category: .playback,
+                            failureCode: seekError.diagnosticCode(
+                                replacementSession: false)))
                 }
                 let isStreaming =
                     preparation?.sessionID != nil && activeAccount != nil
@@ -3186,7 +3335,9 @@ final class PlaybackModel {
                 !Task.isCancelled,
                 isPlaybackRequested
             else {
-                if let replacementSessionID = replacement.sessionID {
+                if let replacementSessionID = replacement.sessionID,
+                    replacementSessionID != previousSessionID
+                {
                     try? await service.closePlayback(
                         for: account,
                         sessionID: replacementSessionID
@@ -3195,31 +3346,45 @@ final class PlaybackModel {
                 return
             }
 
-            preparation = replacement
-            title = replacement.title
-            duration = replacement.duration
             let clampedRecoveryTime = min(
                 max(recoveryTime, 0),
                 replacement.duration
             )
-            currentTime = clampedRecoveryTime
             do {
-                try await rebuildQueue(at: clampedRecoveryTime)
+                try await rebuildQueue(
+                    at: clampedRecoveryTime, recoveringPlayback: true,
+                    replacement: replacement)
             } catch {
-                if let replacementSessionID = replacement.sessionID {
+                if generation == operationGeneration, !Task.isCancelled,
+                    let seekError = error as? PlaybackRecoverySeekError
+                {
+                    failPlaybackRecovery(
+                        AppFailure(
+                            .recoverPlayback,
+                            seekError == .timedOut
+                                ? .timeout : .mediaUnavailable
+                        ),
+                        diagnosticCode: seekError.diagnosticCode(
+                            replacementSession: true))
+                }
+                if let replacementSessionID = replacement.sessionID,
+                    replacementSessionID != previousSessionID
+                {
                     try? await service.closePlayback(
                         for: account,
                         sessionID: replacementSessionID
                     )
                 }
-                preparation = previousPreparation
+                if error is PlaybackRecoverySeekError { return }
                 throw error
             }
             guard generation == operationGeneration,
                 !Task.isCancelled,
                 isPlaybackRequested
             else {
-                if let replacementSessionID = replacement.sessionID {
+                if let replacementSessionID = replacement.sessionID,
+                    replacementSessionID != previousSessionID
+                {
                     try? await service.closePlayback(
                         for: account,
                         sessionID: replacementSessionID
@@ -3227,14 +3392,18 @@ final class PlaybackModel {
                 }
                 return
             }
+            preparation = replacement
+            title = replacement.title
+            duration = replacement.duration
+            currentTime = clampedRecoveryTime
+            resumeAfterPlaybackRecovery()
+            record(.completed(.recoverPlayback, category: .playback))
             if replacement.sessionID != previousSessionID {
                 try? await service.closePlayback(
                     for: account,
                     sessionID: previousSessionID
                 )
             }
-            resumeAfterPlaybackRecovery()
-            record(.completed(.recoverPlayback, category: .playback))
         } catch let error as AppServiceError {
             guard generation == operationGeneration,
                 !Task.isCancelled
@@ -3266,7 +3435,8 @@ final class PlaybackModel {
     }
 
     private func failPlaybackRecovery(
-        _ failure: AppFailure = .mediaUnavailable
+        _ failure: AppFailure = .mediaUnavailable,
+        diagnosticCode: DiagnosticFailureCode = .playbackRecoveryExhausted
     ) {
         playbackRequested = false
         pendingPlaybackStartSpan?.end(failure.remoteTelemetryOutcome)
@@ -3280,7 +3450,7 @@ final class PlaybackModel {
             .failed(
                 .recoverPlayback,
                 category: .playback,
-                failureCode: .playbackRecoveryExhausted
+                failureCode: diagnosticCode
             )
         )
     }
@@ -4361,7 +4531,7 @@ final class PlaybackModel {
         )
     }
 
-    private var isPlaybackControlAvailable: Bool {
+    var isPlaybackControlAvailable: Bool {
         guard preparation != nil else {
             return false
         }
@@ -4371,6 +4541,13 @@ final class PlaybackModel {
         case .idle, .preparing, .ended, .failed:
             return false
         }
+    }
+
+    var isPlaybackToggleAvailable: Bool {
+        guard !isAccountSwitchShutdownInProgress else { return false }
+        if preparation != nil { return isPlaybackControlAvailable }
+        return state == .paused && resumeSelection != nil
+            && resumeSelectionHandler != nil
     }
 
     func handleRemoteCommand(
@@ -4500,14 +4677,14 @@ final class PlaybackModel {
     private func seek(
         _ player: AVPlayer,
         to seconds: Double
-    ) async {
+    ) async -> Bool {
         await withCheckedContinuation { continuation in
             player.seek(
                 to: CMTime(seconds: seconds, preferredTimescale: 600),
                 toleranceBefore: .zero,
                 toleranceAfter: .zero
-            ) { _ in
-                continuation.resume()
+            ) { finished in
+                continuation.resume(returning: finished)
             }
         }
     }
@@ -4516,6 +4693,7 @@ final class PlaybackModel {
 enum AppPlaybackBuildError: Error, Equatable {
     case missingPreparation
     case missingTracks
+    case seekRejected
 }
 
 struct AppPlaybackQueuePlan: Equatable, Sendable {

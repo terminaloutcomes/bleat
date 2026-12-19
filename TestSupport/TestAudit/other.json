@@ -1901,7 +1901,7 @@
     {
       "id": "BleatUITests::testResetLocalDataConfirmsAndRemainsSignedOutAfterRelaunch",
       "path": "Tests/BleatUITests/BleatUITests.swift",
-      "line": 2311,
+      "line": 2771,
       "purpose": "Reset Local Data Confirms And Remains Signed Out After Relaunch.",
       "review": {
         "status": "reviewed",
@@ -1911,7 +1911,7 @@
       "profile": "ui_fixture",
       "enablement": "Default BleatUITests Xcode target on Simulator; launches a fresh app with deterministic --ui-testing-* fixture arguments listed in setup_dependencies. Requires OS accessibility/simulator support only for the accessibility-specific suite.",
       "setup_dependencies": "Fresh XCUIApplication launch; scenario argument(s): --ui-testing-clear-local-data-reset, --ui-testing-persist-local-data-reset, --ui-testing-signed-in. Test-owned setup/configuration is in Tests/BleatUITests/BleatUITests.swift; uses app fixture services for deterministic scenarios.",
-      "action_postconditions": "Drives the UI controls identified by app.signedIn, settings.resetLocalData, login.server. Body-specific asserted postconditions: XCTAssertTrue( XCTAssertTrue(reset.waitForExistence(timeout: 3)) XCTAssertTrue(confirm.waitForExistence(timeout: 3)) XCTAssertFalse(app.otherElements[\"app.signedIn\"].exists)",
+      "action_postconditions": "Open Settings and locate Reset All Local Data below Diagnostics. Confirm reset with the synthetic account, verify sign-out, then relaunch and verify that sign-out persisted.",
       "synchronization_timeout": "bounded XCTest UI waits with explicit timeouts 3 seconds; shared scroll helper uses a bounded attempt count and now fails with caller file/line when exhausted."
     },
     {
@@ -1973,20 +1973,52 @@
       "synchronization_timeout": "bounded XCTest UI waits with explicit timeouts 3 seconds; shared scroll helper uses a bounded attempt count and now fails with caller file/line when exhausted."
     },
     {
-      "id": "BleatUITests::testClearCloudKitDataKeepsLocalAccountAndTurnsOffSync",
+      "id": "BleatUITests::testICloudRestoreRequiresOtherDevicePauseAndConfirmation",
       "path": "Tests/BleatUITests/BleatUITests.swift",
-      "line": 2455,
-      "purpose": "Clear Cloud Kit Data Keeps Local Account And Turns Off Sync.",
+      "line": 2921,
+      "purpose": "The dedicated iCloud screen exposes the synthetic restore preview, requires consent and confirmation, and reports restart with sync disabled.",
       "review": {
         "status": "reviewed",
         "decision": "keep",
-        "reason": "Inspected the complete test body and called helpers. Assertions verify the named UI state/navigation/control behavior using fixture setup and bounded UI synchronization; no test-order dependency or retry-to-green behavior was found."
+        "reason": "Runs the isolated archive through the normal settings navigation; the backend is synthetic and out of scope for real iCloud verification."
+      },
+      "profile": "ui_fixture",
+      "enablement": "Default BleatUITests Debug simulator run.",
+      "setup_dependencies": "Fresh signed-in fixture and unique isolated restore session. No Apple account or real CloudKit.",
+      "action_postconditions": "Assert root Settings exposes only the iCloud entry, then open it and verify the export action. Preview synthetic restore, assert other-device acknowledgement defaults off, turn it on, cancel once, then confirm and verify restart-required status and sync off.",
+      "synchronization_timeout": "Assertion-bound 5-second navigation and dialog waits, with up to 20 seconds for local restore; bounded scrolling fails with caller location."
+    },
+    {
+      "id": "BleatUITests::testClearCloudKitDataKeepsLocalAccountAndTurnsOffSync",
+      "path": "Tests/BleatUITests/BleatUITests.swift",
+      "line": 2980,
+      "purpose": "Delete only Bleat’s synced data on the dedicated iCloud settings screen, leaving local playback data available.",
+      "review": {
+        "status": "reviewed",
+        "decision": "keep",
+        "reason": "Verifies settings navigation, turning off sync while retaining cloud data and separate deletion confirmation using a signed-in fixture with no Apple account."
       },
       "profile": "ui_fixture",
       "enablement": "Default BleatUITests Xcode target on Simulator; launches a fresh app with deterministic --ui-testing-* fixture arguments listed in setup_dependencies. Requires OS accessibility/simulator support only for the accessibility-specific suite.",
       "setup_dependencies": "Fresh XCUIApplication launch; scenario argument(s): --ui-testing-signed-in. Test-owned setup/configuration is in Tests/BleatUITests/BleatUITests.swift; uses app fixture services for deterministic scenarios.",
-      "action_postconditions": "Drives the UI controls identified by settings.icloud.clear, settings.diagnostics, settings.icloud.clear.completed, settings.icloud.enabled, The Test Audiobook. Body-specific asserted postconditions: XCTAssertTrue(diagnostics.exists) XCTAssertGreaterThan(clear.frame.minY, diagnostics.frame.maxY) XCTAssertTrue(confirm.waitForExistence(timeout: 3)) XCTAssertTrue( XCTAssertEqual(",
+      "action_postconditions": "Open iCloud, check sync is on; open the disable-sync choices and choose Keep Data in iCloud, confirming sync turns off. Confirm Delete Bleat Data from iCloud, then check completion, sync off, and the local audiobook still visible.",
       "synchronization_timeout": "bounded XCTest UI waits with explicit timeouts 3, 5 seconds; shared scroll helper uses a bounded attempt count and now fails with caller file/line when exhausted."
+    },
+    {
+      "id": "BleatUITests::testRestoredICloudSettingsAllowsKeepingDataButNotDeleting",
+      "path": "Tests/BleatUITests/BleatUITests.swift",
+      "line": 3034,
+      "purpose": "After simulating a restored generation, open iCloud settings, verify turn-off allows retaining but not deleting data, verify sync off, and check the standalone delete button is replaced with an explanation.",
+      "review": {
+        "status": "reviewed",
+        "decision": "keep",
+        "reason": "Exercises both entry points and real SwiftUI confirmation UI against a fake service reporting an adopted generation."
+      },
+      "profile": "ui_fixture",
+      "enablement": "Debug iOS simulator only.",
+      "setup_dependencies": "Fresh signed-in UI fixture with --ui-testing-restored-generation, no CloudKit.",
+      "action_postconditions": "After simulating a restored generation, open iCloud settings, verify turn-off allows retaining but not deleting data, verify sync off, and check the standalone delete button is replaced with an explanation.",
+      "synchronization_timeout": "Bounded five-second navigation/dialog and switch-value waits; uses bounded scrolling."
     },
     {
       "id": "BleatUITests::testLibraryCategoryModesBackAndStatus",
@@ -4647,7 +4679,7 @@
       "profile": "rust_deterministic",
       "enablement": "Default Rust test target; no opt-in condition.",
       "setup_dependencies": "Synthetic identifiers, plist output, and checksum bytes; filesystem work is isolated in a temporary directory.",
-      "action_postconditions": "Writes the bytes `abc` to a file in an owned temporary directory, computes SHA-256, and asserts the canonical digest `ba7816\u202615ad`.",
+      "action_postconditions": "Writes the bytes `abc` to a file in an owned temporary directory, computes SHA-256, and asserts the canonical digest `ba7816…15ad`.",
       "synchronization_timeout": "Synchronous test: no asynchronous observer wait or timeout."
     },
     {
@@ -10170,23 +10202,23 @@
       "review": {
         "status": "reviewed",
         "decision": "keep",
-        "reason": "Source body and invoked helpers inspected at 82e3fdf. Generate 3 \u2192 1 \u2192 1 books for both default scaffold and explicit output; assert success, exact directory-entry counts, first metadata presence and retained exact scaffold bytes. Inspect captured Cargo prefix, manifest path and --root override.",
+        "reason": "Source body and invoked helpers inspected at 82e3fdf. Generate 3 → 1 → 1 books for both default scaffold and explicit output; assert success, exact directory-entry counts, first metadata presence and retained exact scaffold bytes. Inspect captured Cargo prefix, manifest path and --root override.",
         "limitations": "Test-level subprocess deadline remains absent; ordinary wrapper failures report stderr. Fixture audio does not establish real ffmpeg or live-server performance."
       },
       "profile": "rust_deterministic",
       "enablement": "Unix executable fixtures (os::unix::fs::PermissionsExt); zsh wrapper and compiled generate-large-library required; no Docker/live dataset.",
       "setup_dependencies": "TempDir contains fake Cargo argument recorder and synthetic ffmpeg; wrapper runs with isolated PATH/ZDOTDIR, explicit repository root, copied real checkout scaffold for default output, and the compiled generator CLI.",
-      "action_postconditions": "Generate 3 \u2192 1 \u2192 1 books for both default scaffold and explicit output; assert success, exact directory-entry counts, first metadata presence and retained exact scaffold bytes. Inspect captured Cargo prefix, manifest path and --root override.",
+      "action_postconditions": "Generate 3 → 1 → 1 books for both default scaffold and explicit output; assert success, exact directory-entry counts, first metadata presence and retained exact scaffold bytes. Inspect captured Cargo prefix, manifest path and --root override.",
       "synchronization_timeout": "Synchronous Command::output has no explicit test-level deadline; fake media generation avoids ffmpeg timing. Repeated counts exercise idempotence/shrink behavior, not retries.",
       "cleanup": "TempDir RAII removes all generated books/tools/capture files on ordinary unwind. Direct wrapper child is awaited; no independent deadline or descendant-retirement assertion.",
       "evidence": {
         "sourceReviewRevision": "82e3fdf",
         "sourceReviewUrl": "https://github.com/terminaloutcomes/bleat/blob/82e3fdf/scripts/tests/large_library_cli.rs#L9",
         "executionBoundary": "Not executed in this record-repair source-review batch.",
-        "historicalExecution": "docs/release-evidence/performance-baseline.md#follow-up-review-corrections-2026-10-18 records both large_library_cli cases passing and a separate real-ffmpeg 3 \u2192 1 \u2192 1 smoke check. This is historical evidence, not a rerun here."
+        "historicalExecution": "docs/release-evidence/performance-baseline.md#follow-up-review-corrections-2026-10-18 records both large_library_cli cases passing and a separate real-ffmpeg 3 → 1 → 1 smoke check. This is historical evidence, not a rerun here."
       },
       "rules": {
-        "1": "Generate 3 \u2192 1 \u2192 1 books for both default scaffold and explicit output; assert success, exact directory-entry counts, first metadata presence and retained exact scaffold bytes. Inspect captured Cargo prefix, manifest path and --root override.",
+        "1": "Generate 3 → 1 → 1 books for both default scaffold and explicit output; assert success, exact directory-entry counts, first metadata presence and retained exact scaffold bytes. Inspect captured Cargo prefix, manifest path and --root override.",
         "2": "Synchronous Command::output has no explicit test-level deadline; fake media generation avoids ffmpeg timing. Repeated counts exercise idempotence/shrink behavior, not retries.",
         "3": "N/A: no playback-position observation.",
         "4": "TempDir RAII removes all generated books/tools/capture files on ordinary unwind. Direct wrapper child is awaited; no independent deadline or descendant-retirement assertion.",
@@ -11328,13 +11360,13 @@
       "setup_dependencies": "Fresh tempfile::TempDir owns synthetic observer JSON/XML; expected/counts/record/xml/write_report/write_observations helpers construct local immutable values and explicit report paths.",
       "action_postconditions": "Create one passed XCTest observation shard and one Swift Testing XML case; require two passes and exactly one selected identity per runner.",
       "synchronization_timeout": "Synchronous finite fixture parsing and local file reads/writes; no asynchronous waits, sleeps, timing tolerance or external service readiness.",
-      "cleanup": "TempDir drop removes only this test\u2019s report files on return or panic; no task, observer or child is created.",
+      "cleanup": "TempDir drop removes only this test’s report files on return or panic; no task, observer or child is created.",
       "rules": {
         "1": "Create one passed XCTest observation shard and one Swift Testing XML case; require two passes and exactly one selected identity per runner.",
         "2": "N/A: direct synchronous return/error is the observed completion condition; no condition wait.",
         "3": "N/A: no playback or media-clock assertion.",
         "4": "N/A: synchronous parser/fixture test with no tasks, observers or subprocesses.",
-        "5": "Fresh tempfile::TempDir owns synthetic observer JSON/XML; expected/counts/record/xml/write_report/write_observations helpers construct local immutable values and explicit report paths. TempDir drop removes only this test\u2019s report files on return or panic; no task, observer or child is created.",
+        "5": "Fresh tempfile::TempDir owns synthetic observer JSON/XML; expected/counts/record/xml/write_report/write_observations helpers construct local immutable values and explicit report paths. TempDir drop removes only this test’s report files on return or panic; no task, observer or child is created.",
         "6": "Offline deterministic report-verifier coverage; retained Xcode JSON is replay evidence and does not execute native tests or establish live-server/device behavior.",
         "7": "No retry loop, dropped assertion or broadened tolerance is introduced; this entry records existing assertions and known source limits.",
         "8": "Rust test identity, expect messages and typed error/count assertions identify failure boundaries; all payloads are synthetic or checked-in fixtures.",
@@ -11439,13 +11471,13 @@
       "setup_dependencies": "Fresh tempfile::TempDir owns synthetic observer JSON/XML; expected/counts/record/xml/write_report/write_observations helpers construct local immutable values and explicit report paths.",
       "action_postconditions": "Provide only Swift Testing XML and require MissingReport for absent XCTest observations, then provide only XCTest observations and require MissingReport for absent Swift Testing XML.",
       "synchronization_timeout": "Synchronous finite fixture parsing and local file reads/writes; no asynchronous waits, sleeps, timing tolerance or external service readiness.",
-      "cleanup": "TempDir drop removes only this test\u2019s report files on return or panic; no task, observer or child is created.",
+      "cleanup": "TempDir drop removes only this test’s report files on return or panic; no task, observer or child is created.",
       "rules": {
         "1": "Provide only Swift Testing XML and require MissingReport for absent XCTest observations, then provide only XCTest observations and require MissingReport for absent Swift Testing XML.",
         "2": "N/A: direct synchronous return/error is the observed completion condition; no condition wait.",
         "3": "N/A: no playback or media-clock assertion.",
         "4": "N/A: synchronous parser/fixture test with no tasks, observers or subprocesses.",
-        "5": "Fresh tempfile::TempDir owns synthetic observer JSON/XML; expected/counts/record/xml/write_report/write_observations helpers construct local immutable values and explicit report paths. TempDir drop removes only this test\u2019s report files on return or panic; no task, observer or child is created.",
+        "5": "Fresh tempfile::TempDir owns synthetic observer JSON/XML; expected/counts/record/xml/write_report/write_observations helpers construct local immutable values and explicit report paths. TempDir drop removes only this test’s report files on return or panic; no task, observer or child is created.",
         "6": "Offline deterministic report-verifier coverage; retained Xcode JSON is replay evidence and does not execute native tests or establish live-server/device behavior.",
         "7": "No retry loop, dropped assertion or broadened tolerance is introduced; this entry records existing assertions and known source limits.",
         "8": "Rust test identity, expect messages and typed error/count assertions identify failure boundaries; all payloads are synthetic or checked-in fixtures.",
@@ -11624,13 +11656,13 @@
       "setup_dependencies": "Fresh tempfile::TempDir owns synthetic observer JSON/XML; expected/counts/record/xml/write_report/write_observations helpers construct local immutable values and explicit report paths.",
       "action_postconditions": "Retain a successful XCTest shard while first setting XML root failures to one despite a passing case, then declaring two suite tests for one case; require AggregateFailure and InconsistentAggregateCount respectively.",
       "synchronization_timeout": "Synchronous finite fixture parsing and local file reads/writes; no asynchronous waits, sleeps, timing tolerance or external service readiness.",
-      "cleanup": "TempDir drop removes only this test\u2019s report files on return or panic; no task, observer or child is created.",
+      "cleanup": "TempDir drop removes only this test’s report files on return or panic; no task, observer or child is created.",
       "rules": {
         "1": "Retain a successful XCTest shard while first setting XML root failures to one despite a passing case, then declaring two suite tests for one case; require AggregateFailure and InconsistentAggregateCount respectively.",
         "2": "N/A: direct synchronous return/error is the observed completion condition; no condition wait.",
         "3": "N/A: no playback or media-clock assertion.",
         "4": "N/A: synchronous parser/fixture test with no tasks, observers or subprocesses.",
-        "5": "Fresh tempfile::TempDir owns synthetic observer JSON/XML; expected/counts/record/xml/write_report/write_observations helpers construct local immutable values and explicit report paths. TempDir drop removes only this test\u2019s report files on return or panic; no task, observer or child is created.",
+        "5": "Fresh tempfile::TempDir owns synthetic observer JSON/XML; expected/counts/record/xml/write_report/write_observations helpers construct local immutable values and explicit report paths. TempDir drop removes only this test’s report files on return or panic; no task, observer or child is created.",
         "6": "Offline deterministic report-verifier coverage; retained Xcode JSON is replay evidence and does not execute native tests or establish live-server/device behavior.",
         "7": "No retry loop, dropped assertion or broadened tolerance is introduced; this entry records existing assertions and known source limits.",
         "8": "Rust test identity, expect messages and typed error/count assertions identify failure boundaries; all payloads are synthetic or checked-in fixtures.",
@@ -11661,13 +11693,13 @@
       "setup_dependencies": "Fresh tempfile::TempDir owns synthetic observer JSON/XML; expected/counts/record/xml/write_report/write_observations helpers construct local immutable values and explicit report paths.",
       "action_postconditions": "Write one passed selected XCTest observation and a zero-count Swift Testing suite with no selected Swift Testing tests; require successful verification. The body checks success rather than the returned summary counts.",
       "synchronization_timeout": "Synchronous finite fixture parsing and local file reads/writes; no asynchronous waits, sleeps, timing tolerance or external service readiness.",
-      "cleanup": "TempDir drop removes only this test\u2019s report files on return or panic; no task, observer or child is created.",
+      "cleanup": "TempDir drop removes only this test’s report files on return or panic; no task, observer or child is created.",
       "rules": {
         "1": "Write one passed selected XCTest observation and a zero-count Swift Testing suite with no selected Swift Testing tests; require successful verification. The body checks success rather than the returned summary counts.",
         "2": "N/A: direct synchronous return/error is the observed completion condition; no condition wait.",
         "3": "N/A: no playback or media-clock assertion.",
         "4": "N/A: synchronous parser/fixture test with no tasks, observers or subprocesses.",
-        "5": "Fresh tempfile::TempDir owns synthetic observer JSON/XML; expected/counts/record/xml/write_report/write_observations helpers construct local immutable values and explicit report paths. TempDir drop removes only this test\u2019s report files on return or panic; no task, observer or child is created.",
+        "5": "Fresh tempfile::TempDir owns synthetic observer JSON/XML; expected/counts/record/xml/write_report/write_observations helpers construct local immutable values and explicit report paths. TempDir drop removes only this test’s report files on return or panic; no task, observer or child is created.",
         "6": "Offline deterministic report-verifier coverage; retained Xcode JSON is replay evidence and does not execute native tests or establish live-server/device behavior.",
         "7": "No retry loop, dropped assertion or broadened tolerance is introduced; this entry records existing assertions and known source limits.",
         "8": "Rust test identity, expect messages and typed error/count assertions identify failure boundaries; all payloads are synthetic or checked-in fixtures.",
@@ -11698,13 +11730,13 @@
       "setup_dependencies": "Fresh tempfile::TempDir owns synthetic observer JSON/XML; expected/counts/record/xml/write_report/write_observations helpers construct local immutable values and explicit report paths.",
       "action_postconditions": "Write a genuine passed observation plus malformed text at a similarly prefixed backup filename; require verification with exactly one pass, proving the backup is not parsed.",
       "synchronization_timeout": "Synchronous finite fixture parsing and local file reads/writes; no asynchronous waits, sleeps, timing tolerance or external service readiness.",
-      "cleanup": "TempDir drop removes only this test\u2019s report files on return or panic; no task, observer or child is created.",
+      "cleanup": "TempDir drop removes only this test’s report files on return or panic; no task, observer or child is created.",
       "rules": {
         "1": "Write a genuine passed observation plus malformed text at a similarly prefixed backup filename; require verification with exactly one pass, proving the backup is not parsed.",
         "2": "N/A: direct synchronous return/error is the observed completion condition; no condition wait.",
         "3": "N/A: no playback or media-clock assertion.",
         "4": "N/A: synchronous parser/fixture test with no tasks, observers or subprocesses.",
-        "5": "Fresh tempfile::TempDir owns synthetic observer JSON/XML; expected/counts/record/xml/write_report/write_observations helpers construct local immutable values and explicit report paths. TempDir drop removes only this test\u2019s report files on return or panic; no task, observer or child is created.",
+        "5": "Fresh tempfile::TempDir owns synthetic observer JSON/XML; expected/counts/record/xml/write_report/write_observations helpers construct local immutable values and explicit report paths. TempDir drop removes only this test’s report files on return or panic; no task, observer or child is created.",
         "6": "Offline deterministic report-verifier coverage; retained Xcode JSON is replay evidence and does not execute native tests or establish live-server/device behavior.",
         "7": "No retry loop, dropped assertion or broadened tolerance is introduced; this entry records existing assertions and known source limits.",
         "8": "Rust test identity, expect messages and typed error/count assertions identify failure boundaries; all payloads are synthetic or checked-in fixtures.",
@@ -12396,6 +12428,228 @@
       "action_postconditions": "Exact app-target and empty selections get one marker=1; UI, Mac and unrelated selections retain marker=0; unrelated tuple remains.",
       "synchronization_timeout": "Pure synchronous transformation; no wait or timing tolerance.",
       "cleanup": "No external resources or tasks."
+    },
+    {
+      "id": "BleatUITests::testCloudAccountSelectionCancelDefersUntilNextLaunch",
+      "path": "Tests/BleatUITests/BleatUITests.swift",
+      "line": 70,
+      "purpose": "Cloud Account Selection Cancel Defers Until Next Launch.",
+      "review": {
+        "status": "reviewed",
+        "decision": "keep",
+        "reason": "Inspected the complete test body and called helpers. Assertions verify the named UI state/navigation/control behavior using fixture setup and bounded UI synchronization; no test-order dependency or retry-to-green behavior was found."
+      },
+      "profile": "ui_fixture",
+      "enablement": "Default BleatUITests Xcode target on Simulator; launches a fresh app with deterministic --ui-testing-* fixture arguments listed in setup_dependencies. Requires OS accessibility/simulator support only for the accessibility-specific suite.",
+      "setup_dependencies": "Fresh XCUIApplication launch; scenario argument(s): --ui-testing-cloud-account-selection, --ui-testing-signed-in. Test-owned setup/configuration is in Tests/BleatUITests/BleatUITests.swift; uses app fixture services for deterministic scenarios.",
+      "action_postconditions": "Drives the UI controls identified by --ui-testing-cloud-account-selection, icloud.accountSelection.cancel, app.signedIn. Body-specific asserted postconditions: XCTAssertTrue(cancel.waitForExistence(timeout: 10)) XCTAssertTrue(cancel.waitForNonExistence(timeout: 3)) XCTAssertTrue(app.otherElements[\"app.signedIn\"].exists)",
+      "synchronization_timeout": "bounded XCTest UI waits with explicit timeouts 3, 10 seconds."
+    },
+    {
+      "id": "BleatUITests::testCloudAccountSelectionSwipeDefersUntilNextLaunch",
+      "path": "Tests/BleatUITests/BleatUITests.swift",
+      "line": 87,
+      "purpose": "Cloud Account Selection Swipe Defers Until Next Launch.",
+      "review": {
+        "status": "reviewed",
+        "decision": "keep",
+        "reason": "Inspected the complete test body and called helpers. Assertions verify the named UI state/navigation/control behavior using fixture setup and bounded UI synchronization; no test-order dependency or retry-to-green behavior was found."
+      },
+      "profile": "ui_fixture",
+      "enablement": "Default BleatUITests Xcode target on Simulator; launches a fresh app with deterministic --ui-testing-* fixture arguments listed in setup_dependencies. Requires OS accessibility/simulator support only for the accessibility-specific suite.",
+      "setup_dependencies": "Fresh XCUIApplication launch; scenario argument(s): --ui-testing-cloud-account-selection, --ui-testing-signed-in. Test-owned setup/configuration is in Tests/BleatUITests/BleatUITests.swift; uses app fixture services for deterministic scenarios.",
+      "action_postconditions": "Drives the UI controls identified by --ui-testing-cloud-account-selection, icloud.accountSelection.cancel, Accounts from iCloud. Body-specific asserted postconditions: XCTAssertTrue(cancel.waitForExistence(timeout: 10)) XCTAssertTrue(sheet.exists) XCTAssertTrue(cancel.waitForNonExistence(timeout: 3))",
+      "synchronization_timeout": "bounded XCTest UI waits with explicit timeouts 3, 10 seconds."
+    },
+    {
+      "id": "BleatIPadKeyboardUITests::testCommandSearchFromBrowsingFocusesWithoutTap",
+      "path": "Tests/BleatUITests/BleatIPadKeyboardUITests.swift",
+      "line": 32,
+      "purpose": "Native Cmd-F from browsing must reveal Search and allow typing without a focus tap.",
+      "review": {
+        "status": "reviewed",
+        "decision": "followup",
+        "reason": "Strict native modified-key acceptance is unverified/blocked on the current Simulator. Retained failures are not passes or confirmed new app defects."
+      },
+      "profile": "ui_fixture",
+      "enablement": "iPad destination plus DEBUG/BLEAT_UI_TESTING silent fixture. Phone throws an explicit destination skip, enumerated among the five ordinary-runner allowed iPad skips. A configured iPad run must execute strict assertions; no expected-failure conversion.",
+      "setup_dependencies": "Fresh XCUIApplication launch with synthetic playback service and explicit skip/rate/download defaults. Calibration uses supported bleat://search?q=test; no personal server/data.",
+      "action_postconditions": "Native Cmd-F from browsing must reveal Search and allow typing without a focus tap.",
+      "synchronization_timeout": "Asserted five-second readiness/value/elapsed waits, and up to eight scroll attempts with caller failure; no arbitrary sleeps or repeated key-until-green.",
+      "cleanup": "After successful fixture creation, deferred app termination. Setup failure before caller defer relies on XCTest process-session lifecycle; no comprehensive storage-reset claim.",
+      "compilerAndSkipConditions": [
+        "iOS UI target; iPad UIDevice guard; five exact phone skip identities in Rust runner"
+      ],
+      "evidence": [
+        {
+          "kind": "blocked_native_acceptance",
+          "record": "docs/release-evidence/ipad-keyboard-shortcuts.md",
+          "limit": "Raw modifier calibration fails with and without all new keyboard UI wiring. Registration/action-policy coverage does not replace delivery."
+        }
+      ],
+      "rules": {
+        "1": "Native Cmd-F from browsing must reveal Search and allow typing without a focus tap.",
+        "2": "Bounded observable UI conditions only; no sleep.",
+        "3": "Transport uses paused exact elapsed values and independent rate observations, retaining assertions. Other cases use exact strings/state.",
+        "4": "No test-owned asynchronous worker; deferred process termination as bounded above.",
+        "5": "Synthetic service, query and silent media; real native key APIs, without direct command invocation.",
+        "6": "Simulator keyboard injection is distinct from real hardware; native acceptance remains blocked.",
+        "7": "Retain original failures; do not rerun until green or weaken/expect-fail assertions.",
+        "8": "Shared wait/launch/scroll helpers forward caller source locations and retained screenshots are named; native failure attachments remain available.",
+        "9": "Failed native attempts are documented individually. No successful modified-key end-to-end claim."
+      }
+    },
+    {
+      "id": "BleatIPadKeyboardUITests::testCommandKeysControlPausedPlaybackPositionAndRate",
+      "path": "Tests/BleatUITests/BleatIPadKeyboardUITests.swift",
+      "line": 48,
+      "purpose": "Native Cmd-P toggles playback; both configured skips and both featured speed directions have separate state assertions while paused.",
+      "review": {
+        "status": "reviewed",
+        "decision": "followup",
+        "reason": "Strict native modified-key acceptance is unverified/blocked on the current Simulator. Retained failures are not passes or confirmed new app defects."
+      },
+      "profile": "ui_fixture",
+      "enablement": "iPad destination plus DEBUG/BLEAT_UI_TESTING silent fixture. Phone throws an explicit destination skip, enumerated among the five ordinary-runner allowed iPad skips. A configured iPad run must execute strict assertions; no expected-failure conversion.",
+      "setup_dependencies": "Fresh XCUIApplication launch with synthetic playback service and explicit skip/rate/download defaults. Calibration uses supported bleat://search?q=test; no personal server/data.",
+      "action_postconditions": "Native Cmd-P toggles playback; both configured skips and both featured speed directions have separate state assertions while paused.",
+      "synchronization_timeout": "Asserted five-second readiness/value/elapsed waits, and up to eight scroll attempts with caller failure; no arbitrary sleeps or repeated key-until-green.",
+      "cleanup": "After successful fixture creation, deferred app termination. Setup failure before caller defer relies on XCTest process-session lifecycle; no comprehensive storage-reset claim.",
+      "compilerAndSkipConditions": [
+        "iOS UI target; iPad UIDevice guard; five exact phone skip identities in Rust runner"
+      ],
+      "evidence": [
+        {
+          "kind": "blocked_native_acceptance",
+          "record": "docs/release-evidence/ipad-keyboard-shortcuts.md",
+          "limit": "Raw modifier calibration fails with and without all new keyboard UI wiring. Registration/action-policy coverage does not replace delivery."
+        }
+      ],
+      "rules": {
+        "1": "Native Cmd-P toggles playback; both configured skips and both featured speed directions have separate state assertions while paused.",
+        "2": "Bounded observable UI conditions only; no sleep.",
+        "3": "Transport uses paused exact elapsed values and independent rate observations, retaining assertions. Other cases use exact strings/state.",
+        "4": "No test-owned asynchronous worker; deferred process termination as bounded above.",
+        "5": "Synthetic service, query and silent media; real native key APIs, without direct command invocation.",
+        "6": "Simulator keyboard injection is distinct from real hardware; native acceptance remains blocked.",
+        "7": "Retain original failures; do not rerun until green or weaken/expect-fail assertions.",
+        "8": "Shared wait/launch/scroll helpers forward caller source locations and retained screenshots are named; native failure attachments remain available.",
+        "9": "Failed native attempts are documented individually. No successful modified-key end-to-end claim."
+      }
+    },
+    {
+      "id": "BleatIPadKeyboardUITests::testCommandSearchFocusPreservesQueryAndTextEditingBlocksTransport",
+      "path": "Tests/BleatUITests/BleatIPadKeyboardUITests.swift",
+      "line": 76,
+      "purpose": "Cmd-F must dismiss the player, focus/retain query, preserve native editing/caret behavior and block position/play-pause while permitting speed changes; separate positive speed episodes prevent cancellation masking.",
+      "review": {
+        "status": "reviewed",
+        "decision": "followup",
+        "reason": "Strict native modified-key acceptance is unverified/blocked on the current Simulator. Retained failures are not passes or confirmed new app defects."
+      },
+      "profile": "ui_fixture",
+      "enablement": "iPad destination plus DEBUG/BLEAT_UI_TESTING silent fixture. Phone throws an explicit destination skip, enumerated among the five ordinary-runner allowed iPad skips. A configured iPad run must execute strict assertions; no expected-failure conversion.",
+      "setup_dependencies": "Fresh XCUIApplication launch with synthetic playback service and explicit skip/rate/download defaults. Calibration uses supported bleat://search?q=test; no personal server/data.",
+      "action_postconditions": "Cmd-F must dismiss the player, focus/retain query, preserve native editing/caret behavior and block position/play-pause while permitting speed changes; separate positive speed episodes prevent cancellation masking.",
+      "synchronization_timeout": "Asserted five-second readiness/value/elapsed waits, and up to eight scroll attempts with caller failure; no arbitrary sleeps or repeated key-until-green.",
+      "cleanup": "After successful fixture creation, deferred app termination. Setup failure before caller defer relies on XCTest process-session lifecycle; no comprehensive storage-reset claim.",
+      "compilerAndSkipConditions": [
+        "iOS UI target; iPad UIDevice guard; five exact phone skip identities in Rust runner"
+      ],
+      "evidence": [
+        {
+          "kind": "blocked_native_acceptance",
+          "record": "docs/release-evidence/ipad-keyboard-shortcuts.md",
+          "limit": "Raw modifier calibration fails with and without all new keyboard UI wiring. Registration/action-policy coverage does not replace delivery."
+        }
+      ],
+      "rules": {
+        "1": "Cmd-F must dismiss the player, focus/retain query, preserve native editing/caret behavior and block position/play-pause while permitting speed changes; separate positive speed episodes prevent cancellation masking.",
+        "2": "Bounded observable UI conditions only; no sleep.",
+        "3": "Transport uses paused exact elapsed values and independent rate observations, retaining assertions. Other cases use exact strings/state.",
+        "4": "No test-owned asynchronous worker; deferred process termination as bounded above.",
+        "5": "Synthetic service, query and silent media; real native key APIs, without direct command invocation.",
+        "6": "Simulator keyboard injection is distinct from real hardware; native acceptance remains blocked.",
+        "7": "Retain original failures; do not rerun until green or weaken/expect-fail assertions.",
+        "8": "Shared wait/launch/scroll helpers forward caller source locations and retained screenshots are named; native failure attachments remain available.",
+        "9": "Failed native attempts are documented individually. No successful modified-key end-to-end claim."
+      }
+    },
+    {
+      "id": "BleatIPadKeyboardUITests::testBookmarkModalBlocksCommandsUntilDismissal",
+      "path": "Tests/BleatUITests/BleatIPadKeyboardUITests.swift",
+      "line": 145,
+      "purpose": "A bookmark editor must block transport/Search; cancellation must restore shortcuts, with independent speed-direction observations.",
+      "review": {
+        "status": "reviewed",
+        "decision": "followup",
+        "reason": "Strict native modified-key acceptance is unverified/blocked on the current Simulator. Retained failures are not passes or confirmed new app defects."
+      },
+      "profile": "ui_fixture",
+      "enablement": "iPad destination plus DEBUG/BLEAT_UI_TESTING silent fixture. Phone throws an explicit destination skip, enumerated among the five ordinary-runner allowed iPad skips. A configured iPad run must execute strict assertions; no expected-failure conversion.",
+      "setup_dependencies": "Fresh XCUIApplication launch with synthetic playback service and explicit skip/rate/download defaults. Calibration uses supported bleat://search?q=test; no personal server/data.",
+      "action_postconditions": "A bookmark editor must block transport/Search; cancellation must restore shortcuts, with independent speed-direction observations.",
+      "synchronization_timeout": "Asserted five-second readiness/value/elapsed waits, and up to eight scroll attempts with caller failure; no arbitrary sleeps or repeated key-until-green.",
+      "cleanup": "After successful fixture creation, deferred app termination. Setup failure before caller defer relies on XCTest process-session lifecycle; no comprehensive storage-reset claim.",
+      "compilerAndSkipConditions": [
+        "iOS UI target; iPad UIDevice guard; five exact phone skip identities in Rust runner"
+      ],
+      "evidence": [
+        {
+          "kind": "blocked_native_acceptance",
+          "record": "docs/release-evidence/ipad-keyboard-shortcuts.md",
+          "limit": "Raw modifier calibration fails with and without all new keyboard UI wiring. Registration/action-policy coverage does not replace delivery."
+        }
+      ],
+      "rules": {
+        "1": "A bookmark editor must block transport/Search; cancellation must restore shortcuts, with independent speed-direction observations.",
+        "2": "Bounded observable UI conditions only; no sleep.",
+        "3": "Transport uses paused exact elapsed values and independent rate observations, retaining assertions. Other cases use exact strings/state.",
+        "4": "No test-owned asynchronous worker; deferred process termination as bounded above.",
+        "5": "Synthetic service, query and silent media; real native key APIs, without direct command invocation.",
+        "6": "Simulator keyboard injection is distinct from real hardware; native acceptance remains blocked.",
+        "7": "Retain original failures; do not rerun until green or weaken/expect-fail assertions.",
+        "8": "Shared wait/launch/scroll helpers forward caller source locations and retained screenshots are named; native failure attachments remain available.",
+        "9": "Failed native attempts are documented individually. No successful modified-key end-to-end claim."
+      }
+    },
+    {
+      "id": "BleatIPadKeyboardUITests::testNativeCommandModifierEditingCalibration",
+      "path": "Tests/BleatUITests/BleatIPadKeyboardUITests.swift",
+      "line": 11,
+      "purpose": "A real focused Search field opened through the supported synthetic deep link must replace test with x after native Cmd-A then x; baseline comparison currently produces testx.",
+      "review": {
+        "status": "reviewed",
+        "decision": "followup",
+        "reason": "Strict native modified-key acceptance is unverified/blocked on the current Simulator. Retained failures are not passes or confirmed new app defects."
+      },
+      "profile": "ui_fixture",
+      "enablement": "iPad destination plus DEBUG/BLEAT_UI_TESTING silent fixture. Phone throws an explicit destination skip, enumerated among the five ordinary-runner allowed iPad skips. A configured iPad run must execute strict assertions; no expected-failure conversion.",
+      "setup_dependencies": "Fresh XCUIApplication launch with synthetic playback service and explicit skip/rate/download defaults. Calibration uses supported bleat://search?q=test; no personal server/data.",
+      "action_postconditions": "A real focused Search field opened through the supported synthetic deep link must replace test with x after native Cmd-A then x; baseline comparison currently produces testx.",
+      "synchronization_timeout": "Asserted five-second readiness/value/elapsed waits, and up to eight scroll attempts with caller failure; no arbitrary sleeps or repeated key-until-green.",
+      "cleanup": "After successful fixture creation, deferred app termination. Setup failure before caller defer relies on XCTest process-session lifecycle; no comprehensive storage-reset claim.",
+      "compilerAndSkipConditions": [
+        "iOS UI target; iPad UIDevice guard; five exact phone skip identities in Rust runner"
+      ],
+      "evidence": [
+        {
+          "kind": "blocked_native_acceptance",
+          "record": "docs/release-evidence/ipad-keyboard-shortcuts.md",
+          "limit": "Raw modifier calibration fails with and without all new keyboard UI wiring. Registration/action-policy coverage does not replace delivery."
+        }
+      ],
+      "rules": {
+        "1": "A real focused Search field opened through the supported synthetic deep link must replace test with x after native Cmd-A then x; baseline comparison currently produces testx.",
+        "2": "Bounded observable UI conditions only; no sleep.",
+        "3": "Transport uses paused exact elapsed values and independent rate observations, retaining assertions. Other cases use exact strings/state.",
+        "4": "No test-owned asynchronous worker; deferred process termination as bounded above.",
+        "5": "Synthetic service, query and silent media; real native key APIs, without direct command invocation.",
+        "6": "Simulator keyboard injection is distinct from real hardware; native acceptance remains blocked.",
+        "7": "Retain original failures; do not rerun until green or weaken/expect-fail assertions.",
+        "8": "Shared wait/launch/scroll helpers forward caller source locations and retained screenshots are named; native failure attachments remain available.",
+        "9": "Failed native attempts are documented individually. No successful modified-key end-to-end claim."
+      }
     }
   ],
   "issue371_smoke_runner_lifecycle": {
