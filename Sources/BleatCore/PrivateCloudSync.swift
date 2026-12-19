@@ -1096,15 +1096,22 @@ actor PrivateCloudSyncStore {
         }
         synchronizedConfigurationData = try defaults.data(
             forKey: synchronizedConfigurationKey)
-        if synchronizedConfigurationData == nil,
-            let previous = try recordNamed("configuration.singleton"),
-            let data = previous[Self.payloadKey] as? Data,
-            synchronizedPayloadDigests[previous.recordID.recordName]
-                == Self.payloadDigest(data)
-        {
-            // Recover only an acknowledged payload, never an unsent local edit.
-            synchronizedConfigurationData = data
-            try defaults.set(data, forKey: synchronizedConfigurationKey)
+        if synchronizedConfigurationData == nil {
+            var acknowledged = Set<Data>()
+            for id in try defaults.recordIDs()
+            where id.recordName == "configuration.singleton" {
+                if let row = try defaults.metadata(id),
+                    let data = row.retainedPayload,
+                    row.synchronizedDigest == Self.payloadDigest(data)
+                {
+                    acknowledged.insert(data)
+                }
+            }
+            // Never use an unsent edit or select between different restore zones.
+            if acknowledged.count == 1, let data = acknowledged.first {
+                synchronizedConfigurationData = data
+                try defaults.set(data, forKey: synchronizedConfigurationKey)
+            }
         }
         if let data = synchronizedConfigurationData {
             do {
