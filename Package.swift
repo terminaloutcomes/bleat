@@ -25,19 +25,19 @@ let package = Package(
     dependencies: [
         .package(
             url: "https://github.com/openid/AppAuth-iOS.git",
-            exact: "3.0.0"
+            exact: "3.1.0"
         ),
         .package(
             url:
                 "https://github.com/open-telemetry/opentelemetry-swift-core.git",
-            exact: "2.6.0"
+            exact: "2.6.1"
         ),
         .package(
             url: "https://github.com/open-telemetry/opentelemetry-swift.git",
             exact: "2.6.0"
         ),
         .package(
-            url: "https://github.com/apple/swift-protobuf.git", exact: "1.41.0"),
+            url: "https://github.com/apple/swift-protobuf.git", exact: "1.44.0"),
     ],
     targets: [
         .target(
